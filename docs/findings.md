@@ -163,6 +163,30 @@ these measurements) and zingolabs/zaino#1673 (tree state by height).
   settings Rock it sets, and the image's entrypoint are unchanged since 1.8.5;
   Mainnet still uses legacy TCP only.
 
+## Zakura 1.9.0: database format 32 (29 November 2026)
+
+- 1.9.0 (tag v1.9.0, commit 78aecf4b) upgrades the state database in place to
+  format 32 on first start: finalized transaction bodies move out of RocksDB
+  into append-only static files in the state folder, in the background. Older
+  releases cannot open the upgraded database, so going back from Rock it 0.3.22
+  to 0.3.21 means a full resync.
+- At the peak of the move the chain folder grows by about 11 GB, because the
+  new static files sit next to the old RocksDB data until RocksDB frees it. If
+  the disk fills, the move stops until Zakura restarts.
+- The stop height is block 3,660,343 (17,034 blocks after 1.8.9's 3,643,309).
+  `getdeprecationinfo` still returns `end_of_service.block_height` and
+  `estimated_time`, so the page reads it from the node; `ZAKURA_STOP_HEIGHT` is
+  only the fallback.
+- Image: Docker Hub `zakuracore/zakura:1.9.0`, index digest
+  `sha256:b866f349…4d20e`, pushed 27 November 2026 by the same maintainer as
+  1.8.9, with an arm64 build for the Pi. The only Docker change since 1.8.9 is
+  an extra mount for the mempool in the Dockerfile; the entrypoint and the
+  default config are unchanged.
+- The settings Rock it sets still exist. Mainnet still uses legacy TCP only
+  (P2P v2 stays off). Zaino talks to Zakura over JSON-RPC only, not as a
+  read-only database secondary, so it needs no change.
+- NU 7.1 is not in 1.9.0; another node update follows in December.
+
 ## Going back to the previous Zaino (21 November 2026)
 
 If a new Zaino build misbehaves (the page says "Wallets paused", or wallets

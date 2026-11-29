@@ -26,7 +26,7 @@ services:
       APP_VERSION: "${APP_VERSION}"
       # The block where the Zakura release below stops. The page reads it from
       # the node itself; this is only the fallback. Update it with the image.
-      ZAKURA_STOP_HEIGHT: "3643309"
+      ZAKURA_STOP_HEIGHT: "3660343"
       DATA_DIR: /chain
       PAIR_DIR: /data
       TLS_PORT: "${APP_ZECKY_ROCK_IT_PHONE_PORT}"
@@ -61,7 +61,7 @@ services:
   # The Zcash node.
   # The tag says the version; the digest pins the exact multi-platform build.
   # Zakura releases stop themselves at a set height, so this must be updated
-  # before each one expires (1.8.9: block 3,643,309, about 5 December 2026),
+  # before each one expires (1.9.0: block 3,660,343),
   # together with ZAKURA_STOP_HEIGHT under status.
   # Runs as root at first: its entrypoint gives the data folder to its own
   # user (10001) and then drops to that user.
@@ -86,7 +86,7 @@ services:
       - ${APP_DATA_DIR}/data/tailscale-socket:/tailscale-socket
 
   zakura:
-    image: docker.io/zakuracore/zakura:1.8.9@sha256:dfed18db7fb5005d31778a9b5b5ebfbd2c6590a616eacbd435a59c689c19a0e1
+    image: docker.io/zakuracore/zakura:1.9.0@sha256:b866f34987aac997fcce522a91a6ab11cf92c8e5075cf64f222c648344c4d20e
     restart: on-failure
     depends_on:
       prepare:
