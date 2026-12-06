@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: finance
 name: Zecky Rock it
-version: "0.3.22"
+version: "0.3.23"
 tagline: Your own Zcash node for Zecky Lock it and Zecky Flip it
 icon: https://raw.githubusercontent.com/zeckyapp/rock-it/main/status/icon.svg
 description: >-
@@ -33,6 +33,13 @@ description: >-
   server by Zingo Labs), with two small Rock it patches for speed on a
   Raspberry Pi.
 releaseNotes: >-
+  0.3.23: a clear notice before your node's planned stop. Two days before,
+  the page says your node takes a short break until its update arrives, and
+  that wallets can use a public server through Tor in the meantime. At the
+  stop it says Paused, waiting for the Zakura update, instead of looking
+  stuck. Install the next Rock it update as soon as it shows here.
+
+
   0.3.22: Update before 5 Dec. Your node's data carries over; the move to the
   new format is one way. A further node update for NU 7.1 follows in December.
   The move needs about 11 GB of free space on your Umbrel for a while.

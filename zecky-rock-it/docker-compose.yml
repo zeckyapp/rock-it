@@ -1,5 +1,13 @@
 version: "3.7"
 
+# The Zcash node release Rock it runs, in one place: the image (its tag, and
+# the digest of its exact multi-platform build) and the block where that
+# release stops itself. A node update changes only these two lines; the
+# services below refer to them.
+x-zakura:
+  image: &zakura-image docker.io/zakuracore/zakura:1.9.0@sha256:b866f34987aac997fcce522a91a6ab11cf92c8e5075cf64f222c648344c4d20e
+  stop-height: &zakura-stop-height "3660343"
+
 services:
   app_proxy:
     environment:
@@ -11,7 +19,7 @@ services:
   # Status and connection page (the app's web UI and home-screen widget).
   status:
     # The digest pins the exact build (the Status image workflow reports it).
-    image: ghcr.io/zeckyapp/rockit-status:0.3.14@sha256:73999c649e4f2e688873138a4bb7d2322cc95199239946cdfe279b851860728f
+    image: ghcr.io/zeckyapp/rockit-status:0.3.15@sha256:5b43d1368b505d277ea1a64658c944961996d1cd5fa0e7dd66dcd117e511e698
     # Starts as root only to give its data folder to user 1000 (Docker makes a
     # missing folder owned by root), then drops to 1000 before serving.
     user: "0:0"
@@ -24,9 +32,9 @@ services:
       ZAINO_RPC: "http://${APP_ZECKY_ROCK_IT_ZAINO_IP}:${APP_ZECKY_ROCK_IT_ZAINO_RPC_PORT}"
       WALLET_PORT: "${APP_ZECKY_ROCK_IT_WALLET_PORT}"
       APP_VERSION: "${APP_VERSION}"
-      # The block where the Zakura release below stops. The page reads it from
-      # the node itself; this is only the fallback. Update it with the image.
-      ZAKURA_STOP_HEIGHT: "3660343"
+      # The block where this Zakura release stops (x-zakura at the top). The
+      # page reads it from the node itself; this is only the fallback.
+      ZAKURA_STOP_HEIGHT: *zakura-stop-height
       DATA_DIR: /chain
       PAIR_DIR: /data
       TLS_PORT: "${APP_ZECKY_ROCK_IT_PHONE_PORT}"
@@ -58,13 +66,6 @@ services:
       # docker inspect, which glues the addresses of all networks together.
       rockit: {}
 
-  # The Zcash node.
-  # The tag says the version; the digest pins the exact multi-platform build.
-  # Zakura releases stop themselves at a set height, so this must be updated
-  # before each one expires (1.9.0: block 3,660,343),
-  # together with ZAKURA_STOP_HEIGHT under status.
-  # Runs as root at first: its entrypoint gives the data folder to its own
-  # user (10001) and then drops to that user.
   # Runs once at every start, before the node, Zaino and Tailscale, then
   # stops. Docker makes a missing data folder owned by root, but Zakura runs
   # as 10001 and Zaino and Tailscale as 1000. This gives each its folder,
@@ -72,7 +73,7 @@ services:
   # again). Same image as the status page, so nothing extra is downloaded; no
   # network.
   prepare:
-    image: ghcr.io/zeckyapp/rockit-status:0.3.14@sha256:73999c649e4f2e688873138a4bb7d2322cc95199239946cdfe279b851860728f
+    image: ghcr.io/zeckyapp/rockit-status:0.3.15@sha256:5b43d1368b505d277ea1a64658c944961996d1cd5fa0e7dd66dcd117e511e698
     user: "0:0"
     restart: "no"
     network_mode: none
@@ -85,9 +86,17 @@ services:
       - ${APP_DATA_DIR}/data/tailscale:/tailscale
       - ${APP_DATA_DIR}/data/tailscale-socket:/tailscale-socket
 
+  # The Zcash node (image and stop block: x-zakura at the top).
+  # Zakura releases stop themselves at a set height, so this must be updated
+  # before each one expires (1.9.0: block 3,660,343).
+  # Runs as root at first: its entrypoint gives the data folder to its own
+  # user (10001) and then drops to that user.
   zakura:
-    image: docker.io/zakuracore/zakura:1.9.0@sha256:b866f34987aac997fcce522a91a6ab11cf92c8e5075cf64f222c648344c4d20e
-    restart: on-failure
+    image: *zakura-image
+    # At its stop block Zakura exits on purpose. Three tries, then it stays
+    # stopped until the update, instead of reopening the whole database every
+    # minute or two. The page then says "Paused".
+    restart: "on-failure:3"
     depends_on:
       prepare:
         condition: service_completed_successfully
