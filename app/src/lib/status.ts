@@ -2,8 +2,33 @@ import { Address, addressLabel } from './address';
 import { rockRequest } from './https';
 
 /** What the Rock it status page reports (status/server.py, /api/status). */
+/** The phases this app knows. Newer Rocks may send others. */
+export type KnownPhase =
+  | 'starting'
+  | 'syncing'
+  | 'opening'
+  | 'ready'
+  | 'update'
+  | 'paused';
+
+/**
+ * When the node stops for its next update (Rock it 0.3.21 and newer).
+ * Times are unix seconds; `around` is when the stop block is expected.
+ */
+export interface NodeUpdate {
+  stopHeight: number;
+  blocksLeft: number;
+  by?: number;
+  around?: number;
+  /** Within 14 days. */
+  warn: boolean;
+  /** Within 48 hours. */
+  soon: boolean;
+}
+
 export interface RockStatus {
-  phase: 'starting' | 'syncing' | 'opening' | 'ready';
+  /** A KnownPhase, or a phase from a newer Rock it. */
+  phase: string;
   node: {
     reachable: boolean;
     chain?: string;
@@ -14,7 +39,9 @@ export interface RockStatus {
     /** Shielded and total ZEC in zatoshi (Rock it 0.3.6 and newer). */
     pools?: { shieldedZat: number; totalZat: number } | null;
   };
-  walletServer: { open: boolean; port: number };
+  walletServer: { open: boolean; port: number; height?: number };
+  /** The next node stop, or null. */
+  update: NodeUpdate | null;
   disk: { free: number; total: number } | null;
   /** Whether other Zcash nodes can connect in (null on older Rocks). */
   privacy: { inbound: boolean } | null;
@@ -49,16 +76,68 @@ export function parseOtherWallets(
   return { name, address };
 }
 
-const PHASES = ['starting', 'syncing', 'opening', 'ready'] as const;
+const PHASES: readonly string[] = [
+  'starting',
+  'syncing',
+  'opening',
+  'ready',
+  'update',
+  'paused',
+];
+
+/** Whether this app knows the phase (others get a calm "update the app"). */
+export function knownPhase(phase: string): phase is KnownPhase {
+  return PHASES.includes(phase);
+}
 
 const num = (v: unknown): number | undefined =>
   typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+
+/** Checks the `update` part of a status reply. */
+export function parseUpdate(raw: unknown): NodeUpdate | null {
+  if (raw == null || typeof raw !== 'object') return null;
+  const u = raw as Record<string, unknown>;
+  const stopHeight = num(u.stopHeight);
+  const blocksLeft = num(u.blocksLeft);
+  if (stopHeight == null || blocksLeft == null) return null;
+  const by = num(u.by);
+  return {
+    stopHeight,
+    blocksLeft,
+    by,
+    around: num(u.around) ?? by,
+    warn: u.warn === true,
+    soon: u.soon === true,
+  };
+}
+
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+/** "10 Dec", in the phone's own time zone. `seconds` is unix time. */
+export function shortDate(seconds: number): string {
+  const d = new Date(seconds * 1000);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
 
 /** Checks the shape of a status reply. Returns null if it is not one. */
 export function parseStatus(raw: unknown): RockStatus | null {
   if (raw == null || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  if (!PHASES.includes(r.phase as RockStatus['phase'])) return null;
+  const phase = typeof r.phase === 'string' ? r.phase : '';
+  if (!/^[a-z][a-z0-9_-]{0,31}$/.test(phase)) return null;
   const node = (r.node ?? {}) as Record<string, unknown>;
   const ws = (r.walletServer ?? {}) as Record<string, unknown>;
   const disk = r.disk as Record<string, unknown> | null | undefined;
@@ -69,7 +148,7 @@ export function parseStatus(raw: unknown): RockStatus | null {
   const free = num(disk?.free);
   const total = num(disk?.total);
   return {
-    phase: r.phase as RockStatus['phase'],
+    phase,
     node: {
       reachable: node.reachable === true,
       chain: typeof node.chain === 'string' ? node.chain : undefined,
@@ -85,7 +164,9 @@ export function parseStatus(raw: unknown): RockStatus | null {
     walletServer: {
       open: ws.open === true,
       port: num(ws.port) ?? 8137,
+      height: num(ws.height),
     },
+    update: parseUpdate(r.update),
     disk: free != null && total != null ? { free, total } : null,
     privacy:
       pv != null && typeof pv.inbound === 'boolean'
@@ -153,6 +234,37 @@ export function formatGB(bytes: number): string {
   return `${fmt(bytes / 1e9)} GB`;
 }
 
+/** Same words as the Rock it page on the Umbrel. */
+export function updateText(s: RockStatus): string {
+  const at = s.update ? ` at block ${fmt(s.update.stopHeight)}` : '';
+  return `Waiting for the Zakura update. Your node takes a short break${at} until its update arrives; when Zecky Rock it shows an update in the Umbrel App Store, install it. Wallets can use a public server through Tor in the meantime. Your funds are safe.`;
+}
+
+export function pausedText(s: RockStatus): string {
+  const h = s.node.height;
+  const w = s.walletServer.height;
+  const node = h != null ? ` is at block ${fmt(h)}` : ' is running';
+  const wallet = w != null ? ` at ${fmt(w)}` : '';
+  return `Your node${node}, but the wallet server stopped${wallet}. Wallets that use your Rock see old data. Restart Zecky Rock it; if it stays, look for a Rock it update.`;
+}
+
+const when = (u: NodeUpdate) =>
+  u.around != null ? shortDate(u.around) : 'soon';
+
+export function soonText(u: NodeUpdate): string {
+  return `Your node takes a short break around ${when(
+    u,
+  )} until its update arrives. Wallets that use this node can use a public server through Tor in the meantime.`;
+}
+
+export function warnText(u: NodeUpdate): string {
+  const before = u.around != null ? ` before ${shortDate(u.around)}` : ' soon';
+  return `Node update follows. Zakura's next version is expected${before}; Rock it will update when it's out.`;
+}
+
+export const UNKNOWN_TEXT =
+  "Rock it reports a state this app doesn't know yet; update the app";
+
 export interface Summary {
   /** Big word on the screen. */
   headline: string;
@@ -192,11 +304,40 @@ export function summarize(s: RockStatus): Summary {
         tone: 'busy',
       };
     case 'ready':
+      if (s.update?.soon) {
+        return {
+          headline: 'Short break ahead',
+          detail: soonText(s.update),
+          progress: 1,
+          tone: 'ok',
+        };
+      }
       return {
         headline: 'Synced',
         detail: `Block ${fmt(height)} · checked by you`,
         progress: 1,
         tone: 'ok',
+      };
+    case 'update':
+      return {
+        headline: 'Paused',
+        detail: updateText(s),
+        progress: 1,
+        tone: 'busy',
+      };
+    case 'paused':
+      return {
+        headline: 'Wallets paused',
+        detail: pausedText(s),
+        progress: 1,
+        tone: 'busy',
+      };
+    default:
+      return {
+        headline: 'Update the app',
+        detail: UNKNOWN_TEXT,
+        progress: 0,
+        tone: 'busy',
       };
   }
 }
@@ -225,7 +366,12 @@ export function tiles(s: RockStatus): Tile[] {
     },
     {
       title: 'Wallets',
-      text: s.walletServer.open ? 'Ready' : 'Not ready',
+      text:
+        s.phase === 'paused'
+          ? 'Paused'
+          : s.walletServer.open
+          ? 'Ready'
+          : 'Not ready',
       subtext: '',
     },
     // Rock it is Private only: it never announces the home IP as a node.
@@ -249,6 +395,8 @@ export interface Hero {
   /** The status in the bottom bar. */
   status: string;
   tone: 'ok' | 'busy' | 'off';
+  /** A calm paragraph under it, with an optional gold title. */
+  notice: { title: string; text: string } | null;
 }
 
 /**
@@ -269,6 +417,7 @@ export function hero(s: RockStatus | null, out = false): Hero {
           progress: 0,
           status: 'Out of reach',
           tone: 'off',
+          notice: null,
         }
       : {
           plate: 'LOOKING',
@@ -280,6 +429,7 @@ export function hero(s: RockStatus | null, out = false): Hero {
           progress: 0,
           status: 'Looking…',
           tone: 'busy',
+          notice: null,
         };
   }
   const height = s.node.height ?? 0;
@@ -300,6 +450,7 @@ export function hero(s: RockStatus | null, out = false): Hero {
         progress: 0,
         status: 'Starting',
         tone: 'busy',
+        notice: null,
       };
     case 'syncing': {
       const p = Math.min(Math.max(s.node.progress ?? 0, 0), 1);
@@ -313,6 +464,7 @@ export function hero(s: RockStatus | null, out = false): Hero {
         progress: p,
         status: 'Syncing',
         tone: 'busy',
+        notice: null,
       };
     }
     case 'opening':
@@ -326,6 +478,7 @@ export function hero(s: RockStatus | null, out = false): Hero {
         progress: 1,
         status: 'Almost ready',
         tone: 'busy',
+        notice: null,
       };
     case 'ready':
       return {
@@ -338,6 +491,50 @@ export function hero(s: RockStatus | null, out = false): Hero {
         progress: 1,
         status: 'Synced',
         tone: 'ok',
+        notice: s.update?.soon
+          ? { title: 'Short break ahead', text: soonText(s.update) }
+          : s.update?.warn
+          ? { title: '', text: warnText(s.update) }
+          : null,
+      };
+    case 'update':
+      return {
+        plate: 'PAUSED',
+        value: 'Paused',
+        unit: '',
+        line: '',
+        accent: '',
+        rest: '',
+        progress: 1,
+        status: 'Paused',
+        tone: 'busy',
+        notice: { title: '', text: updateText(s) },
+      };
+    case 'paused':
+      return {
+        plate: 'PAUSED',
+        value: 'Wallets paused',
+        unit: '',
+        line: '',
+        accent: '',
+        rest: '',
+        progress: 1,
+        status: 'Wallets paused',
+        tone: 'busy',
+        notice: { title: '', text: pausedText(s) },
+      };
+    default:
+      return {
+        plate: 'NEW',
+        value: '–',
+        unit: '',
+        line: UNKNOWN_TEXT,
+        accent: '',
+        rest: '',
+        progress: 0,
+        status: 'Update the app',
+        tone: 'busy',
+        notice: null,
       };
   }
 }

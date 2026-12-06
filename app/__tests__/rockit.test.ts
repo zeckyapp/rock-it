@@ -13,7 +13,9 @@ import {
   hero,
   parseOtherWallets,
   parseStatus,
+  parseUpdate,
   RockError,
+  shortDate,
   summarize,
   tiles,
 } from '../src/lib/status';
@@ -97,7 +99,9 @@ describe('addresses', () => {
 describe('status', () => {
   it('accepts a real reply and rejects others', () => {
     expect(parseStatus(ready)?.node.height).toBe(3520104);
-    expect(parseStatus({ phase: 'party' })).toBeNull();
+    expect(parseStatus({})).toBeNull();
+    expect(parseStatus({ phase: 7 })).toBeNull();
+    expect(parseStatus({ phase: '<b>x</b>' })).toBeNull();
     expect(parseStatus('<html>')).toBeNull();
   });
 
@@ -217,7 +221,15 @@ describe('the main screen', () => {
 
   it('keeps every plate word short enough for the coin', () => {
     const words = [hero(null).plate, hero(null, true).plate];
-    for (const phase of ['starting', 'syncing', 'opening', 'ready']) {
+    for (const phase of [
+      'starting',
+      'syncing',
+      'opening',
+      'ready',
+      'update',
+      'paused',
+      'party',
+    ]) {
       words.push(hero(parseStatus({ ...ready, phase })).plate);
     }
     for (const w of words) expect(w.length).toBeLessThanOrEqual(8);
@@ -468,5 +480,167 @@ describe('pairing', () => {
       }),
     ).rejects.toMatchObject({ kind: 'unpaired' });
     expect(seen).toEqual(['192.168.1.20']);
+  });
+});
+
+// 10 Dec 2026, 12:00 UTC: the same day in every time zone near Europe.
+const DEC10 = Date.UTC(2026, 11, 10, 12) / 1000;
+const stop = (over: Record<string, unknown> = {}) => ({
+  stopHeight: 3660343,
+  blocksLeft: 5000,
+  by: DEC10 - 86400,
+  around: DEC10,
+  warn: true,
+  soon: true,
+  ...over,
+});
+
+describe('the Zakura stop (Rock it 0.3.21 and newer)', () => {
+  it('writes dates as "10 Dec"', () => {
+    expect(shortDate(DEC10)).toBe('10 Dec');
+    expect(shortDate(Date.UTC(2027, 8, 3, 12) / 1000)).toBe('3 Sep');
+  });
+
+  it('reads the update part, or null', () => {
+    expect(parseStatus(ready)?.update).toBeNull();
+    expect(parseStatus({ ...ready, update: null })?.update).toBeNull();
+    expect(parseUpdate({ stopHeight: 'x', blocksLeft: 1 })).toBeNull();
+    expect(parseUpdate(stop())).toMatchObject({
+      stopHeight: 3660343,
+      around: DEC10,
+      warn: true,
+      soon: true,
+    });
+    // 0.3.21 sent no "around": "by" stands in.
+    expect(parseUpdate(stop({ around: undefined }))?.around).toBe(
+      DEC10 - 86400,
+    );
+  });
+
+  it('ready with no update: nothing extra', () => {
+    const h = hero(parseStatus({ ...ready, update: null }));
+    expect(h).toMatchObject({ plate: 'SYNCED', tone: 'ok', notice: null });
+  });
+
+  it('ready with an update further off than 14 days: nothing extra', () => {
+    const s = { ...ready, update: stop({ warn: false, soon: false }) };
+    expect(hero(parseStatus(s)).notice).toBeNull();
+  });
+
+  it('ready, update within 14 days: one calm line', () => {
+    const s = { ...ready, update: stop({ soon: false }) };
+    const h = hero(parseStatus(s));
+    expect(h).toMatchObject({ plate: 'SYNCED', tone: 'ok' });
+    expect(h.notice).toEqual({
+      title: '',
+      text: "Node update follows. Zakura's next version is expected before 10 Dec; Rock it will update when it's out.",
+    });
+  });
+
+  it('ready, update within 48 hours: short break ahead', () => {
+    const s = parseStatus({ ...ready, update: stop() })!;
+    expect(hero(s).notice).toEqual({
+      title: 'Short break ahead',
+      text: 'Your node takes a short break around 10 Dec until its update arrives. Wallets that use this node can use a public server through Tor in the meantime.',
+    });
+    expect(summarize(s).headline).toBe('Short break ahead');
+  });
+
+  it('phase update: paused, funds safe', () => {
+    const s = parseStatus({
+      ...ready,
+      phase: 'update',
+      node: { ...ready.node, height: 3660343 },
+      update: stop({ blocksLeft: 0 }),
+    })!;
+    const h = hero(s);
+    expect(h).toMatchObject({
+      plate: 'PAUSED',
+      value: 'Paused',
+      status: 'Paused',
+      tone: 'busy',
+    });
+    expect(h.notice?.text).toBe(
+      'Waiting for the Zakura update. Your node takes a short break at block 3,660,343 until its update arrives; when Zecky Rock it shows an update in the Umbrel App Store, install it. Wallets can use a public server through Tor in the meantime. Your funds are safe.',
+    );
+    expect(summarize(s).headline).toBe('Paused');
+  });
+
+  it('phase update with the node down: still paused, not offline', () => {
+    const s = parseStatus({
+      ...ready,
+      phase: 'update',
+      node: { reachable: false },
+      walletServer: { open: false, port: 8137, height: null },
+      update: stop({ blocksLeft: 0 }),
+    })!;
+    expect(s).not.toBeNull();
+    expect(hero(s)).toMatchObject({ plate: 'PAUSED', tone: 'busy' });
+    expect(tiles(s)[1].text).toBe('–');
+  });
+
+  it('phase update without an update part: no block number', () => {
+    const s = parseStatus({ ...ready, phase: 'update', update: null })!;
+    expect(hero(s).notice?.text).toMatch(
+      /^Waiting for the Zakura update\. Your node takes a short break until/,
+    );
+  });
+
+  it('phase paused: both heights, Wallets tile says Paused', () => {
+    const s = parseStatus({
+      ...ready,
+      phase: 'paused',
+      walletServer: { open: true, port: 8137, height: 3519990 },
+    })!;
+    const h = hero(s);
+    expect(h).toMatchObject({
+      plate: 'PAUSED',
+      value: 'Wallets paused',
+      status: 'Wallets paused',
+      tone: 'busy',
+    });
+    expect(h.notice?.text).toBe(
+      'Your node is at block 3,520,104, but the wallet server stopped at 3,519,990. Wallets that use your Rock see old data. Restart Zecky Rock it; if it stays, look for a Rock it update.',
+    );
+    expect(tiles(s)[2].text).toBe('Paused');
+  });
+
+  it('phase paused without a wallet height', () => {
+    const s = parseStatus({ ...ready, phase: 'paused' })!;
+    expect(hero(s).notice?.text).toMatch(
+      /^Your node is at block 3,520,104, but the wallet server stopped\. /,
+    );
+  });
+
+  it('an unknown future phase: calm, never "not Rock it"', async () => {
+    const s = parseStatus({ ...ready, phase: 'party' })!;
+    expect(s.phase).toBe('party');
+    expect(hero(s)).toMatchObject({
+      plate: 'NEW',
+      line: "Rock it reports a state this app doesn't know yet; update the app",
+      status: 'Update the app',
+    });
+    mockAnswer = () => reply(200, { ...ready, phase: 'party' });
+    const got = await fetchStatus(
+      { host: '192.168.1.20', port: 8139 },
+      'key',
+      PIN,
+    );
+    expect(got.phase).toBe('party');
+  });
+
+  it('phase update over the wire: no "not Rock it" error', async () => {
+    mockAnswer = () =>
+      reply(200, {
+        ...ready,
+        phase: 'update',
+        update: stop({ blocksLeft: 0 }),
+      });
+    const got = await fetchStatus(
+      { host: '192.168.1.20', port: 8139 },
+      'key',
+      PIN,
+    );
+    expect(got.phase).toBe('update');
   });
 });

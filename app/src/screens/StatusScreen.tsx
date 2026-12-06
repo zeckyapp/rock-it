@@ -118,7 +118,7 @@ export function StatusScreen({ rock, onEdit }: Props) {
   // The hero shrinks on small iPhones so the screen fits without scrolling,
   // and fades in once that room is measured (as in Lock it).
   const [area, setArea] = useState(0);
-  const below = 250 + (error ? 90 : 0);
+  const below = 250 + (error ? 90 : 0) + (h.notice ? 110 : 0);
   const heroScale =
     area === 0 ? 1 : Math.min(1, Math.max(0.5, (area - below) / 396));
   const fade = useRef(new Animated.Value(0)).current;
@@ -211,11 +211,19 @@ export function StatusScreen({ rock, onEdit }: Props) {
           </Text>
           {h.unit ? <Text style={styles.unit}> {h.unit}</Text> : null}
         </View>
-        <Text style={styles.line}>{h.line}</Text>
+        {h.line ? <Text style={styles.line}>{h.line}</Text> : null}
         {h.accent || h.rest ? (
           <Text style={styles.line}>
             {h.accent ? <Text style={styles.accent}>{h.accent}</Text> : null}
             {h.rest}
+          </Text>
+        ) : null}
+        {h.notice ? (
+          <Text style={styles.calm} accessibilityRole="text">
+            {h.notice.title ? (
+              <Text style={styles.accent}>{`${h.notice.title}. `}</Text>
+            ) : null}
+            {h.notice.text}
           </Text>
         ) : null}
 
