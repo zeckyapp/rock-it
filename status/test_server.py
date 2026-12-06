@@ -323,6 +323,37 @@ class NodeStateTest(unittest.TestCase):
         self.assertFalse(far["warn"])
         self.assertTrue(near["warn"])
 
+    def test_short_break_notice_48_hours_before_the_stop(self):
+        stop = {"height": 3_660_343, "time": 0}
+        now = 1_000
+        self.assertEqual(server.STOP_NOTICE_BLOCKS, 6_912)
+        before = server.node_update(3_653_430, stop, now)
+        at = server.node_update(3_653_431, stop, now)
+        self.assertFalse(before["soon"])
+        self.assertTrue(at["soon"])
+        self.assertTrue(before["warn"])
+        # Already past the notice block when the page starts: shown at once.
+        self.assertTrue(server.node_update(3_659_000, stop, now)["soon"])
+
+    def test_around_is_the_stop_block_not_the_nodes_safe_date(self):
+        now = 1_000
+        stop = {"height": 1_000_000, "time": now + 3_600}
+        u = server.node_update(1_000_000 - 4 * 3456, stop, now)
+        self.assertEqual(u["by"], now + 3_600)
+        self.assertEqual(u["around"], now + 4 * 3456 * server.BLOCK_SECONDS)
+
+    def test_test_stop_height_wins_over_the_node(self):
+        server.rpc = lambda m, p=None, timeout=4: {"end_of_service": {"block_height": 3_660_343, "estimated_time": 0}}
+        server.TEST_STOP_HEIGHT = 990
+        try:
+            self.assertEqual(server.stop_height(), {"height": 990, "time": 0, "source": "test"})
+            self.synced(1_000)
+            self.assertEqual(self.fresh()["phase"], "update")
+        finally:
+            server.TEST_STOP_HEIGHT = 0
+            server._stop.update(at=0.0, value=None)
+        self.assertEqual(server.stop_height()["height"], 3_660_343)
+
     def test_update_needed_at_the_stop_and_after_the_node_stops(self):
         server.rpc = lambda m, p=None, timeout=4: {"end_of_service": {"block_height": 1_000, "estimated_time": 0}}
         self.synced(990)
@@ -337,7 +368,8 @@ class NodeStateTest(unittest.TestCase):
         server.last_seen = server.LastSeen(self.dir)
         s = self.fresh()
         self.assertEqual((s["phase"], s["update"]["stopHeight"]), ("update", 1_000))
-        self.assertEqual(server.widget()["text"], "Update needed")
+        w = server.widget()
+        self.assertEqual((w["text"], w["progressLabel"]), ("Paused", "Waiting for the Zakura update"))
 
     def test_a_node_that_is_just_starting_is_not_an_update(self):
         server.node = lambda: {"reachable": False}

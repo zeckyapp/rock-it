@@ -284,7 +284,7 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
   }
   $('copy').addEventListener('click',function(){copyFrom($('address'),$('copy'));});
 
-  function dayMonth(sec){return 'before '+new Date(sec*1000).toLocaleDateString('en-US',{day:'numeric',month:'short'});}
+  function dm(sec){return new Date(sec*1000).toLocaleDateString('en-GB',{day:'numeric',month:'short'});}
   function running(){
     if(!since)return;
     var s=Date.now()/1000-since,t;
@@ -309,9 +309,10 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
     if(s.phase==='starting'){head='Starting';sub='Your Zcash node is starting. This takes a minute.';}
     else if(s.phase==='syncing'){head='Syncing';sub=pct.toFixed(1)+'% · block '+fmt(n.height)+' of about '+fmt(n.estimatedHeight)+'. A few days on a Raspberry Pi. You can close this page.';}
     else if(s.phase==='opening'){head='Almost ready';sub='Your node is in sync. The wallet server is opening.';}
-    else if(s.phase==='update'){head='Node update needed';sub='This Zakura version has reached its planned stop'+(s.update?' at block '+fmt(s.update.stopHeight):'')+'. Wallets that use your Rock see no new blocks until you update Zecky Rock it in the Umbrel App Store. Your funds are safe.';}
+    else if(s.phase==='update'){head='Paused';sub='Waiting for the Zakura update. Your node takes a short break'+(s.update?' at block '+fmt(s.update.stopHeight):'')+' until its update arrives; when Zecky Rock it shows an update in the Umbrel App Store, install it. Wallets can use a public server through Tor in the meantime. Your funds are safe.';}
     else if(s.phase==='paused'){head='Wallets paused';sub='Your node is at block '+fmt(n.height)+', but the wallet server stopped at '+fmt(s.walletServer.height)+'. Wallets that use your Rock see old data. Restart Zecky Rock it; if it stays, look for a Rock it update.';}
-    else{head='In sync';sub='Block '+fmt(n.height)+', checked by you.'+(s.update&&s.update.warn?' Node update due '+dayMonth(s.update.by)+'.':'');}
+    else if(s.update&&s.update.soon){head='Short break ahead';sub='Block '+fmt(n.height)+', checked by you. Your node takes a short break around '+dm(s.update.around)+' until its update arrives. Wallets that use this node can use a public server through Tor in the meantime.';}
+    else{head='In sync';sub='Block '+fmt(n.height)+', checked by you.'+(s.update&&s.update.warn?' Node update follows. Zakura\'s next version is expected before '+dm(s.update.around)+'; Rock it will update when it\'s out.':'');}
     if($('headline').firstChild.nodeValue!==head)$('headline').firstChild.nodeValue=head;
     if($('sub').textContent!==sub)$('sub').textContent=sub;
     synced=s.phase==='ready'||s.phase==='opening'||s.phase==='paused';
@@ -372,8 +373,8 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
     // When this node version stops.
     var u=v.update;
     if(u){
-      var when=new Date(u.by*1000).toLocaleDateString('en-US',{day:'numeric',month:'short'});
-      $('update').textContent=u.blocksLeft<=0?'Needed now':'before '+when;
+      var when=dm(u.around||u.by);
+      $('update').textContent=u.blocksLeft<=0?'Paused, waiting':(u.soon?'short break around '+when:'before '+when);
       $('update').className=u.warn?'warn':'';
       $('i-stop').textContent='Block '+fmt(u.stopHeight)+(u.blocksLeft>0?', about '+when:'');
     }else{$('update').textContent='–';$('update').className='';$('i-stop').textContent='–';}

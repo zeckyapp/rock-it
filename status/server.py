@@ -106,6 +106,9 @@ TS_MAX_REPLY = 1 << 20
 # The block where this Zakura release stops (it refuses to run past it). Set in
 # the compose file with each node update; 0 means unknown.
 ZAKURA_STOP_HEIGHT = int(os.environ.get("ZAKURA_STOP_HEIGHT", "0") or 0)
+# Only for testing the stop messages on a real Rock: a stop height that wins
+# over the node's own. Never set in the released compose file.
+TEST_STOP_HEIGHT = int(os.environ.get("ROCKIT_TEST_STOP_HEIGHT", "0") or 0)
 BLOCK_SECONDS = 25  # Mainnet block spacing since NU7 (ZIP 259)
 BLOCKS_SHOWN = 16
 NETWORK_CACHE_SECONDS = 10
@@ -116,6 +119,7 @@ ZAINO_RPC = os.environ.get("ZAINO_RPC", "")
 PAUSED_LAG = 3  # blocks behind the node
 PAUSED_AFTER = 120  # seconds behind before the page says so
 UPDATE_WARN_DAYS = 14
+STOP_NOTICE_BLOCKS = 48 * 3600 // BLOCK_SECONDS  # 48 hours: 6,912 blocks
 
 _lock = threading.Lock()
 _cache = {"at": 0.0, "value": None}
@@ -230,6 +234,10 @@ def stop_height():
     now = time.time()
     if _stop["value"] is not None and now - _stop["at"] < STOP_CACHE_SECONDS:
         return _stop["value"]
+    if TEST_STOP_HEIGHT > 0:
+        value = {"height": TEST_STOP_HEIGHT, "time": 0, "source": "test"}
+        _stop.update(at=now, value=value)
+        return value
     value = None
     try:
         eos = (rpc("getdeprecationinfo") or {}).get("end_of_service") or {}
@@ -251,12 +259,17 @@ def node_update(height, stop, now=None):
         return None
     now = time.time() if now is None else now
     left = stop["height"] - height
-    by = stop["time"] if stop.get("time") else int(now + max(0, left) * BLOCK_SECONDS)
+    # When the stop block itself is expected. The node's own estimated_time
+    # keeps a safety margin, so it can be a day earlier: "by" is the safe date.
+    around = int(now + max(0, left) * BLOCK_SECONDS)
+    by = stop["time"] if stop.get("time") else around
     return {
         "stopHeight": stop["height"],
         "blocksLeft": left,
         "by": by,
+        "around": around,
         "warn": left <= 0 or by - now <= UPDATE_WARN_DAYS * 86400,
+        "soon": left <= STOP_NOTICE_BLOCKS,
     }
 
 
@@ -361,7 +374,14 @@ def status():
             wallet_height = zaino_height()
             phase = "paused" if wallets_paused(n["height"], wallet_height, now) else "ready"
         if phase == "update" and update is None and last_seen is not None and last_seen.value:
-            update = {"stopHeight": last_seen.value["stop"], "blocksLeft": 0, "by": int(now), "warn": True}
+            update = {
+                "stopHeight": last_seen.value["stop"],
+                "blocksLeft": 0,
+                "by": int(now),
+                "around": int(now),
+                "warn": True,
+                "soon": True,
+            }
         value = {
             "phase": phase,
             "node": n,
@@ -530,7 +550,7 @@ def widget():
     elif s["phase"] == "opening":
         text, label, progress = "Almost ready", "Opening the wallet port", 1
     elif s["phase"] == "update":
-        text, label, progress = "Update needed", "This node version has reached its stop block", 1
+        text, label, progress = "Paused", "Waiting for the Zakura update", 1
     elif s["phase"] == "paused":
         text, label, progress = "Wallets paused", "The wallet server stopped following the node", 1
     else:
