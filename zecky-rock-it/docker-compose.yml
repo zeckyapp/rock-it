@@ -5,8 +5,8 @@ version: "3.7"
 # release stops itself. A node update changes only these two lines; the
 # services below refer to them.
 x-zakura:
-  image: &zakura-image docker.io/zakuracore/zakura:1.9.0@sha256:b866f34987aac997fcce522a91a6ab11cf92c8e5075cf64f222c648344c4d20e
-  stop-height: &zakura-stop-height "3660343"
+  image: &zakura-image docker.io/zakuracore/zakura:1.9.1@sha256:99e7b901dd61b0dc27fb2d418697a496f72a8a139d780540a738c3f4ce8553c6
+  stop-height: &zakura-stop-height "3678627"
 
 services:
   app_proxy:
@@ -88,7 +88,7 @@ services:
 
   # The Zcash node (image and stop block: x-zakura at the top).
   # Zakura releases stop themselves at a set height, so this must be updated
-  # before each one expires (1.9.0: block 3,660,343).
+  # before each one expires (1.9.1: block 3,678,627).
   # Runs as root at first: its entrypoint gives the data folder to its own
   # user (10001) and then drops to that user.
   zakura:

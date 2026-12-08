@@ -187,6 +187,21 @@ these measurements) and zingolabs/zaino#1673 (tree state by height).
   read-only database secondary, so it needs no change.
 - NU 7.1 is not in 1.9.0; another node update follows in December.
 
+## Zakura 1.9.1: the stop moves to block 3,678,627 (8 December 2026)
+
+- Tag v1.9.1 is commit b685f9be014e (7 December 2026), a patch release from
+  the 1.9 maintenance branch. Image `zakuracore/zakura:1.9.1`, index digest
+  `sha256:99e7b901…53c6`, pulled on the Pi (arm64).
+- The stop moves from 3,660,343 to 3,678,627 (projected 15 December, 08:00
+  Amsterdam). Database format stays 32.0.0: no format move, no resync. No NU8
+  Mainnet height; network-upgrade code unchanged since 1.9.0.
+- New `[mempool] reject_shielded_pools` setting, empty (off) by default. Rock
+  it does not set it and must not: it would make the node refuse to relay
+  shielded transactions.
+- Other changes: the mempool checks the 4,000 sigop limit before scripts;
+  mining-template code. The RPC calls Zaino and the status page use, the
+  Dockerfile and the entrypoint are unchanged.
+
 ## Going back to the previous Zaino (21 November 2026)
 
 If a new Zaino build misbehaves (the page says "Wallets paused", or wallets
