@@ -469,9 +469,11 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
     }else if(w.state==='on'){
       var name=esc(w.name),wallet=esc(w.address);
       h='<div class="addr"><code id="ow-address">'+wallet+'</code><button type="button" class="pill" data-ow="copy">Copy</button></div>'+
+        '<p class="calm"><strong>Already use Umbrel\'s Tailscale app?</strong> Its 100.x address won\'t work for Zodl, Vizor or Cake. They need this private address.</p>'+
         '<dl class="apps">'+
           '<dt>Zecky Lock it, Vizor</dt><dd>Add a server, paste this address</dd>'+
           '<dt>Zodl</dt><dd>More, Advanced Settings, Choose a server, Custom: <code>'+name+':'+esc(String(w.address).split(':').pop())+'</code></dd>'+
+          '<dt>Cake</dt><dd>Manage nodes, +, address <code>'+name+'</code>, port <code>'+esc(String(w.address).split(':').pop())+'</code>. Ignore its signal bars, go by Synced.</dd>'+
         '</dl>'+
         '<p class="calm"><strong>Keep Tailscale on</strong> on your phone, also at home.</p>'+
         '<div class="pair"><div class="qr" role="img" aria-label="Wallet server address as a QR code">'+qrSvg(w.address)+'</div>'+

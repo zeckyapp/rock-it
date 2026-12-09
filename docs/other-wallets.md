@@ -1,9 +1,10 @@
-# Other wallets (Zodl, Vizor, …)
+# Other wallets (Zodl, Vizor, Cake, …)
 
 The option on the Rock it page (Settings, Private address) that lets any
 Zcash wallet with a custom-server setting use the Rock, at home and away.
-Status: built and in use since Rock it 0.3.11. This page keeps the design
-notes and what was found on the way.
+Status: the private address is built (Settings, Private address) and in use
+since Rock it 0.3.11; Zodl, Vizor and Cake Wallet sync through it. This page
+keeps the design notes and what was found on the way.
 
 **One limit for other wallets:** Rock it's Zaino leaves the completing block
 hash of subtree roots empty (see the patches in the README). Wallets on the
@@ -30,7 +31,18 @@ On a Raspberry Pi 5 with umbrelOS and its Tailscale app (October 2026):
   sends.
 
 Tailscale ends TLS with a publicly trusted certificate and passes gRPC on to
-Zaino unchanged. Not checked yet: Cake Wallet.
+Zaino unchanged.
+
+Cake Wallet, tested 9 December 2026 on Rock it 0.3.24: Manage nodes, +,
+address `rockit.<tailnet>.ts.net`, port 9067. It syncs. Its signal bars stay
+low with this node; go by "Synced".
+
+Umbrel's own Tailscale app does not work for this: its 100.x address is a
+different Tailscale device from the Rock's own, the Rock's wallet port is not
+served there, and a bare IP address cannot carry a certificate the wallets
+trust. A tester entered `100.x:9067` in Cake and it did not sync; with
+`rockit.<tailnet>.ts.net:9067` it did (9 December 2026). The page now says
+so next to the address.
 
 ## What the owner sees
 
