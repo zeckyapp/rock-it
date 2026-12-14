@@ -187,6 +187,25 @@ these measurements) and zingolabs/zaino#1673 (tree state by height).
   read-only database secondary, so it needs no change.
 - NU 7.1 is not in 1.9.0; another node update follows in December.
 
+## Zakura 1.10.0: NU8, format 35, stop at 3,728,739 (14 December 2026)
+
+- Tag v1.10.0 is commit 01625f5a6801 (13 December 2026, UTC-7). Image
+  `zakuracore/zakura:1.10.0`, index digest `sha256:98426544…bd29b31`, pulled
+  on the Pi (arm64). Official build, no `sprout` feature (fine with checkpoint
+  sync); the Dockerfile is unchanged since 1.9.3.
+- NU8 activates on Mainnet at block 3,685,000 (about 17 December, 03:15 UTC).
+  The stop moves to 3,728,739 (about 29 December).
+- Database format 35 (since 1.9.2), reached in place from format 32 on the
+  first start; one way: 1.9.x up to 1.9.1 cannot open it afterwards. Backup of
+  the format 32 data (271 GB) taken on the Pi on 13 December before the move.
+- From NU8 the coinbase can be a v7 transaction. Rock it's Zaino (feat/nu7
+  aaf8122 + two patches) cannot read v7, so it will likely stop serving new
+  blocks at the first v7 block; the node keeps going. Wallets then stay at
+  that height; funds are safe. Needs an NU8-ready Zaino.
+- `getblockchaininfo` lists a seventh value pool, `fdldf`. The status page
+  counts it in the total, not as shielded; Zaino reads value pools as a list.
+- `reject_shielded_pools` stays off (not set; empty by default).
+
 ## Zakura 1.9.1: the stop moves to block 3,678,627 (8 December 2026)
 
 - Tag v1.9.1 is commit b685f9be014e (7 December 2026), a patch release from
