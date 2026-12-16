@@ -19,6 +19,7 @@ import server
 
 # The real status(), before any test swaps it for a stub.
 REAL_STATUS = server.status
+REAL_WALLET_SERVER = server.wallet_server
 
 class Clock:
     def __init__(self):
@@ -277,7 +278,7 @@ class NodeStateTest(unittest.TestCase):
     """Stop height, 'Node update needed' and 'Wallets paused'."""
 
     def setUp(self):
-        self.saved = (server.rpc, server.node, server.port_open, server.zaino_height,
+        self.saved = (server.rpc, server.node, server.port_open, server.wallet_server,
                       server.ZAKURA_STOP_HEIGHT, server.last_seen, server.status)
         server.status = REAL_STATUS
         self.dir = tempfile.mkdtemp()
@@ -286,10 +287,10 @@ class NodeStateTest(unittest.TestCase):
         server._cache.update(at=0.0, value=None)
         server._paused["since"] = None
         server.port_open = lambda addr, timeout=2: True
-        server.zaino_height = lambda: None
+        server.wallet_server = lambda: None
 
     def tearDown(self):
-        (server.rpc, server.node, server.port_open, server.zaino_height,
+        (server.rpc, server.node, server.port_open, server.wallet_server,
          server.ZAKURA_STOP_HEIGHT, server.last_seen, server.status) = self.saved
         server._stop.update(at=0.0, value=None)
         server._cache.update(at=0.0, value=None)
@@ -324,7 +325,7 @@ class NodeStateTest(unittest.TestCase):
     def test_wallet_server_stuck_after_nu8_names_the_upgrade(self):
         self.nu8_node(3_685_100)
         server.port_open = lambda addr, timeout=2: True
-        server.zaino_height = lambda: 3_685_000
+        server.wallet_server = lambda: {"height": 3_685_000, "state": "serving"}
         server._paused["since"] = time.time() - server.PAUSED_AFTER - 1
         s = self.fresh()
         self.assertEqual((s["phase"], s["walletServer"]["pausedFor"]), ("paused", "NU8"))
@@ -347,10 +348,69 @@ class NodeStateTest(unittest.TestCase):
         server._down["since"] = time.time() - 10_000
         self.assertEqual(self.fresh()["phase"], "opening")
         server.port_open = lambda addr, timeout=2: True
-        server.zaino_height = lambda: 3_685_000
+        server.wallet_server = lambda: {"height": 3_685_000, "state": "serving"}
         server._paused["since"] = time.time() - server.PAUSED_AFTER - 1
         s = self.fresh()
         self.assertEqual((s["phase"], s["walletServer"]["pausedFor"]), ("paused", None))
+
+    def test_zingod_catching_up_shows_how_far_at_once(self):
+        self.nu8_node(3_685_100)
+        server.wallet_server = lambda: {"height": 1_842_550, "state": "syncing"}
+        s = self.fresh()
+        self.assertEqual(s["phase"], "paused")
+        self.assertIsNone(s["walletServer"]["pausedFor"])
+        self.assertEqual(s["walletServer"]["catchingUp"],
+                         {"height": 1_842_550, "target": 3_685_100, "progress": 0.5})
+        w = server.widget()
+        self.assertEqual((w["text"], w["progressLabel"]),
+                         ("50.0%", "Wallet server catching up · block 1,842,550 of 3,685,100"))
+        self.assertEqual(server.widget_stats()["items"][2]["text"], "Catching up")
+
+    def test_zingod_starting_counts_as_catching_up_from_zero(self):
+        self.synced(3_685_100)
+        server.rpc = lambda m, p=None, timeout=4: {}
+        server.wallet_server = lambda: {"height": None, "state": "provisioning"}
+        s = self.fresh()
+        self.assertEqual((s["phase"], s["walletServer"]["catchingUp"]["progress"]), ("paused", 0.0))
+
+    def test_zingod_a_block_or_two_behind_is_ready(self):
+        self.synced(3_685_100)
+        server.rpc = lambda m, p=None, timeout=4: {}
+        server.wallet_server = lambda: {"height": 3_685_099, "state": "syncing"}
+        s = self.fresh()
+        self.assertEqual((s["phase"], s["walletServer"]["catchingUp"]), ("ready", None))
+
+    def test_wallet_server_reads_zingods_status(self):
+        body = json.dumps({"state": "syncing", "detail": {"height": 10, "target": 20, "blocks_per_sec": 5},
+                           "chain": {"network": "mainnet", "tip": {"height": 20, "hash": "00"}, "served": 10,
+                                     "validators": {"trusted": 1, "answering": 1}, "alarms": []},
+                           "build": {"version": "1.3.0"}}).encode()
+
+        class H(server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *a):
+                pass
+
+        httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        saved = server.WALLET_STATUS
+        try:
+            server.WALLET_STATUS = f"http://127.0.0.1:{httpd.server_address[1]}/status"
+            self.assertEqual(REAL_WALLET_SERVER(), {"height": 10, "state": "syncing"})
+            server.WALLET_STATUS = ""
+            self.assertIsNone(REAL_WALLET_SERVER())
+            server.WALLET_STATUS = "http://127.0.0.1:1/status"
+            self.assertIsNone(REAL_WALLET_SERVER())
+        finally:
+            server.WALLET_STATUS = saved
+            httpd.shutdown()
+            httpd.server_close()
 
     def test_stop_height_comes_from_the_node(self):
         server.rpc = lambda m, p=None, timeout=4: {"end_of_service": {"block_height": 3_700_000, "estimated_time": 1_800_000_000}}
@@ -427,9 +487,9 @@ class NodeStateTest(unittest.TestCase):
     def test_wallets_paused_only_after_a_while(self):
         server.rpc = lambda m, p=None, timeout=4: {}
         self.synced(2_000)
-        server.zaino_height = lambda: 2_000
+        server.wallet_server = lambda: {"height": 2_000, "state": "serving"}
         self.assertEqual(self.fresh()["phase"], "ready")
-        server.zaino_height = lambda: 1_990
+        server.wallet_server = lambda: {"height": 1_990, "state": "serving"}
         self.assertFalse(server.wallets_paused(2_000, 1_990, 100.0))
         self.assertFalse(server.wallets_paused(2_000, 1_990, 150.0))
         self.assertTrue(server.wallets_paused(2_000, 1_990, 100.0 + server.PAUSED_AFTER))
@@ -597,13 +657,13 @@ class OtherWalletsTest(unittest.TestCase):
     def setUp(self):
         self.ts = FakeTailscale()
         self.addCleanup(self.ts.close)
-        saved = (server.TS_SOCKET, server.ZAINO_ADDR, server.PHONE_FORWARD, server.TLS_PORT)
+        saved = (server.TS_SOCKET, server.WALLET_ADDR, server.PHONE_FORWARD, server.TLS_PORT)
         self.addCleanup(lambda: setattr(server, "TS_SOCKET", saved[0]))
-        self.addCleanup(lambda: setattr(server, "ZAINO_ADDR", saved[1]))
+        self.addCleanup(lambda: setattr(server, "WALLET_ADDR", saved[1]))
         self.addCleanup(lambda: setattr(server, "PHONE_FORWARD", saved[2]))
         self.addCleanup(lambda: setattr(server, "TLS_PORT", saved[3]))
         server.TS_SOCKET = self.ts.path
-        server.ZAINO_ADDR = "10.137.42.11:8137"
+        server.WALLET_ADDR = "10.137.42.11:8137"
         server.PHONE_FORWARD = "10.137.42.5:8139"
         server.TLS_PORT = 8139
 

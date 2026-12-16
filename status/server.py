@@ -1,7 +1,7 @@
 """Rock it status page and pairing.
 
 A small web server for the Umbrel app: it shows how far the Zcash node
-(Zakura) is, whether the wallet server (Zaino) accepts wallets, and how to
+(Zakura) is, whether the wallet server (Zingod) accepts wallets, and how to
 connect Zecky Lock it and other wallets. Python standard library only.
 
 It only reads from the node: one fixed set of RPC calls, a TCP check on the
@@ -42,7 +42,9 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ZAKURA_RPC = os.environ.get("ZAKURA_RPC", "http://zakura:8232")
-ZAINO_ADDR = os.environ.get("ZAINO_ADDR", "zaino:8137")
+# The wallet server (Zingod) on Rock it's own network. ZAINO_ADDR is the
+# name it had before Rock it 0.3.27.
+WALLET_ADDR = os.environ.get("WALLET_ADDR") or os.environ.get("ZAINO_ADDR", "zingod:8137")
 WALLET_PORT = int(os.environ.get("WALLET_PORT", "8137"))
 DATA_DIR = os.environ.get("DATA_DIR", "/chain")
 PAIR_DIR = os.environ.get("PAIR_DIR", "/data")
@@ -113,9 +115,10 @@ BLOCK_SECONDS = 25  # Mainnet block spacing since NU7 (ZIP 259)
 BLOCKS_SHOWN = 16
 NETWORK_CACHE_SECONDS = 10
 STARTED = time.time()
-# Zaino's own JSON-RPC (on Rock it's network only), to see whether the wallet
-# server keeps up with the node. Unset: not checked.
-ZAINO_RPC = os.environ.get("ZAINO_RPC", "")
+# Zingod's own status (/status on its wallet port, on Rock it's network only):
+# the block it serves wallets at, to see whether it keeps up with the node.
+# Unset: not checked.
+WALLET_STATUS = os.environ.get("WALLET_STATUS", "")
 PAUSED_LAG = 3  # blocks behind the node
 PAUSED_AFTER = 120  # seconds behind before the page says so
 # A network upgrade counts as recent for this many blocks (about 30 days at
@@ -344,18 +347,33 @@ last_seen = None  # set in main()
 _paused = {"since": None}
 
 
-def zaino_height():
-    """Zaino's own latest block from its JSON-RPC, or None when unknown."""
-    if not ZAINO_RPC:
+def wallet_server():
+    """What Zingod says about itself on /status: the block it serves wallets at
+    and its state ("syncing" while it catches up), or None when unknown."""
+    if not WALLET_STATUS:
         return None
-    body = json.dumps({"jsonrpc": "2.0", "id": "rockit", "method": "getblockcount", "params": []}).encode()
-    req = urllib.request.Request(ZAINO_RPC, data=body, headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=3) as resp:
-            data = json.load(resp)
-        return int(data["result"])
+        with urllib.request.urlopen(WALLET_STATUS, timeout=3) as resp:
+            data = json.loads(resp.read(1 << 16))
+        served = (data.get("chain") or {}).get("served")
+        return {
+            "height": None if served is None else int(served),
+            "state": str(data.get("state") or ""),
+        }
     except Exception:  # noqa: BLE001 - not answering is "unknown", not "paused"
         return None
+
+
+def catching_up(node_height, ws):
+    """Zingod still reading the chain (its first sync, or after a long stop):
+    it serves wallets, but further back than PAUSED_LAG blocks. Shown at once,
+    with how far it is, instead of "Wallets paused"."""
+    if not ws or ws["state"] not in ("provisioning", "syncing"):
+        return None
+    height = ws["height"] or 0
+    if node_height - height <= PAUSED_LAG:
+        return None
+    return {"height": height, "target": node_height, "progress": round(height / node_height, 4)}
 
 
 _down = {"since": None}
@@ -381,7 +399,7 @@ def wallets_down_after_upgrade(n, wallets_open, now):
 
 
 def wallets_paused(node_height, wallet_height, now):
-    """True once Zaino has been more than PAUSED_LAG blocks behind the node
+    """True once the wallet server has been more than PAUSED_LAG blocks behind the node
     for PAUSED_AFTER seconds."""
     if wallet_height is None or node_height - wallet_height <= PAUSED_LAG:
         _paused["since"] = None
@@ -403,12 +421,13 @@ def status():
         if _cache["value"] is not None and now - _cache["at"] < CACHE_SECONDS:
             return _cache["value"]
         n = node()
-        wallets = port_open(ZAINO_ADDR)
+        wallets = port_open(WALLET_ADDR)
         stop = stop_height() if n["reachable"] else None
         update = node_update(n.get("height"), stop, now) if n["reachable"] else None
         if stop and last_seen is not None and n.get("height"):
             last_seen.note(n["height"], stop["height"])
         wallet_height = None
+        catch_up = None
         if not n["reachable"]:
             phase = "update" if last_seen is not None and last_seen.stopped() else "starting"
         elif update and update["blocksLeft"] <= 0:
@@ -419,12 +438,15 @@ def status():
             phase = "paused" if wallets_down_after_upgrade(n, False, now) else "opening"
         else:
             wallets_down_after_upgrade(n, True, now)
-            wallet_height = zaino_height()
-            phase = "paused" if wallets_paused(n["height"], wallet_height, now) else "ready"
+            ws = wallet_server()
+            wallet_height = ws["height"] if ws else None
+            catch_up = catching_up(n["height"], ws)
+            lagging = wallets_paused(n["height"], wallet_height, now)
+            phase = "paused" if catch_up or lagging else "ready"
         upgrade = recent_upgrade(n) if n["reachable"] else None
         paused_for = (
             upgrade["name"]
-            if phase == "paused" and upgrade and (wallet_height is None or wallet_height < n["height"])
+            if phase == "paused" and not catch_up and upgrade and (wallet_height is None or wallet_height < n["height"])
             else None
         )
         if phase == "update" and update is None and last_seen is not None and last_seen.value:
@@ -445,6 +467,7 @@ def status():
                 "port": WALLET_PORT,
                 "height": wallet_height,
                 "pausedFor": paused_for,
+                "catchingUp": catch_up,
             },
             "disk": disk(),
             "privacy": privacy(),
@@ -610,6 +633,11 @@ def widget():
         text, label, progress = "Almost ready", "Opening the wallet port", 1
     elif s["phase"] == "update":
         text, label, progress = "Paused", "Waiting for the Zakura update", 1
+    elif s["phase"] == "paused" and s["walletServer"].get("catchingUp"):
+        c = s["walletServer"]["catchingUp"]
+        text = f"{c['progress'] * 100:.1f}%"
+        label = f"Wallet server catching up · block {c['height']:,} of {c['target']:,}"
+        progress = c["progress"]
     elif s["phase"] == "paused" and s["walletServer"].get("pausedFor"):
         text = "Wallets paused"
         label = f"The wallet server is waiting for its {s['walletServer']['pausedFor']} update"
@@ -650,7 +678,12 @@ def widget_stats():
             {"title": "Network", "text": "–" if peers is None else f"{peers:,}", "subtext": "peers"},
             {
                 "title": "Wallets",
-                "text": "Paused" if s["phase"] == "paused" else ("Ready" if s["walletServer"]["open"] else "Not ready"),
+                "text": (
+                    "Catching up" if s["walletServer"].get("catchingUp")
+                    else "Paused" if s["phase"] == "paused"
+                    else "Ready" if s["walletServer"]["open"]
+                    else "Not ready"
+                ),
                 "subtext": "",
             },
             {
@@ -665,7 +698,7 @@ def widget_stats():
 # --- Other wallets (Tailscale) --------------------------------------------
 #
 # Off by default. Turning it on logs the Rock's own Tailscale node in to the
-# owner's tailnet and serves HTTPS on WALLET_HTTPS_PORT in front of Zaino, so
+# owner's tailnet and serves HTTPS on WALLET_HTTPS_PORT in front of Zingod, so
 # wallets that need a trusted certificate (Zodl, Vizor) can connect. Tailscale
 # runs as the same user as this server, which its local API needs for changes.
 
@@ -725,7 +758,7 @@ def phone_forward():
 def serve_config(name):
     """Two ports, nothing else.
 
-    9067: HTTPS with Tailscale's trusted certificate, passed on to Zaino, for
+    9067: HTTPS with Tailscale's trusted certificate, passed on to Zingod, for
           any wallet (Zodl, Vizor, Lock it, Flip it).
     TLS_PORT (8139): passed through untouched to the Rock it app's own
           encrypted port, so the app still trusts only the Rock's fingerprint.
@@ -737,7 +770,7 @@ def serve_config(name):
         },
         "Web": {
             f"{name}:{WALLET_HTTPS_PORT}": {
-                "Handlers": {"/": {"Proxy": f"http://{ZAINO_ADDR}"}}
+                "Handlers": {"/": {"Proxy": f"http://{WALLET_ADDR}"}}
             }
         },
     }

@@ -311,6 +311,7 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
     else if(s.phase==='syncing'){head='Syncing';sub=pct.toFixed(1)+'% · block '+fmt(n.height)+' of about '+fmt(n.estimatedHeight)+'. A few days on a Raspberry Pi. You can close this page.';}
     else if(s.phase==='opening'){head='Almost ready';sub='Your node is in sync. The wallet server is opening.';}
     else if(s.phase==='update'){head='Paused';sub='Waiting for the Zakura update. Your node takes a short break'+(s.update?' at block '+fmt(s.update.stopHeight):'')+' until its update arrives; when Zecky Rock it shows an update in the Umbrel App Store, install it. Wallets can use a public server through Tor in the meantime. Your funds are safe.';}
+    else if(s.phase==='paused'&&s.walletServer.catchingUp){var c=s.walletServer.catchingUp;head='Wallets catching up';sub='Rock it has a new wallet server, and it reads the chain once: block '+fmt(c.height)+' of '+fmt(c.target)+' ('+(c.progress*100).toFixed(1)+'%). Your node is in sync and your funds are safe. Wallets that use your Rock wait until it is done; a public server works in the meantime.';}
     else if(s.phase==='paused'&&s.walletServer.pausedFor){var up=s.walletServer.pausedFor;head='Wallets paused for '+up;sub='Your node follows the new '+up+' rules, but the wallet server is waiting for its update. Your funds are safe. Wallets can use a public server that\'s ready for '+up+' in the meantime; Rock it updates as soon as a new wallet server is out.';}
     else if(s.phase==='paused'){head='Wallets paused';sub='Your node is at block '+fmt(n.height)+', but the wallet server stopped at '+fmt(s.walletServer.height)+'. Wallets that use your Rock see old data. Restart Zecky Rock it; if it stays, look for a Rock it update.';}
     else if(s.update&&s.update.soon){head='Short break ahead';sub='Block '+fmt(n.height)+', checked by you. Your node takes a short break around '+dm(s.update.around)+' until its update arrives. Wallets that use this node can use a public server through Tor in the meantime.';}
@@ -323,7 +324,7 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
     $('live').className='live'+(n.reachable?' on':'');
     $('legend').hidden=!synced;
     $('peers').textContent=n.reachable&&n.peers!=null?fmt(n.peers):'–';
-    $('wallets').textContent=s.phase==='paused'?'Paused':(s.phase==='update'?'Waiting for update':(s.walletServer.open?'Ready':(synced?'Opening':'After sync')));
+    $('wallets').textContent=s.walletServer.catchingUp?'Catching up':s.phase==='paused'?'Paused':(s.phase==='update'?'Waiting for update':(s.walletServer.open?'Ready':(synced?'Opening':'After sync')));
     $('wallets').className=s.phase==='paused'||s.phase==='update'?'warn':(s.walletServer.open?'ok':'');
     $('disk').textContent=s.disk?fmt(Math.round(s.disk.free/1e9))+' GB free':'–';
     var inbound=s.privacy&&s.privacy.inbound;
