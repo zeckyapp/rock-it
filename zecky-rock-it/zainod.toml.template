@@ -1,44 +1,34 @@
-# Zaino settings for Zecky Rock it (Zaino with NU7 support and the Rock it patches).
-# Written by Umbrel from zainod.toml.template on every start.
+# Zaino 0.12.0 settings for Zecky Rock it. Written by Umbrel from
+# zainod.toml.template on every start. Every other setting is Zaino's own
+# default (`zainod generate-config` lists them all).
 
-backend = "rpc"
 network = "Mainnet"
 
+[validator]
+# Zakura, through its JSON-RPC. It runs without a password and is only on Rock
+# it's own network, so no credentials are set.
+kind = "zcash_rpc"
+rpc_address = "${APP_ZECKY_ROCK_IT_ZAKURA_IP}:8232"
+
+[indexes]
 # No index of its own: every read goes to the node, so wallets can connect as
-# soon as Zaino starts.
-ephemeral_finalised_state = true
+# soon as Zaino starts, and the disk has almost nothing to do.
+set = "empty"
 
-[json_server_settings]
-# Zaino's JSON-RPC, only on Rock it's own network and not published: the
-# status page asks it for Zaino's latest block, to see that wallets keep up.
-json_rpc_listen_address = "${APP_ZECKY_ROCK_IT_ZAINO_IP}:${APP_ZECKY_ROCK_IT_ZAINO_RPC_PORT}"
+[persistence]
+path = "/app/data"
 
-[grpc_settings]
-# Must be a private IP address: Zaino refuses to serve wallets on a name or a
-# public address without TLS.
+[serve]
+# Memory for compact blocks shared by all wallets (default 512). A home node
+# serves a few wallets.
+block_cache_mib = 128
+
+[serve.grpc]
+# Must be a private IP address: Zaino refuses to serve wallets on a public
+# address without TLS.
 listen_address = "${APP_ZECKY_ROCK_IT_ZAINO_IP}:${APP_ZECKY_ROCK_IT_WALLET_PORT}"
 
-[validator_settings]
-validator_jsonrpc_listen_address = "${APP_ZECKY_ROCK_IT_ZAKURA_IP}:8232"
-# Zakura's RPC runs without a password; these placeholders are ignored.
-validator_user = "xxxxxx"
-validator_password = "xxxxxx"
-
-[service]
-timeout = 30
-channel_size = 32
-
-[storage.cache]
-capacity = 10000
-shard_power = 4
-
-[storage.database]
-path = "/app/data"
-# Address space for the database in GB; the default of 384 cannot be mapped on
-# a Raspberry Pi.
-size = 200
-sync_write_batch_size = 4
-accumulator_rebuild_memory_size = 2
-sync_checkpoint_interval = 120
-
-[mempool]
+[serve.jsonrpc]
+# Zaino's JSON-RPC, only on Rock it's own network and not published: the
+# status page asks it for Zaino's latest block, to see that wallets keep up.
+listen_address = "${APP_ZECKY_ROCK_IT_ZAINO_IP}:${APP_ZECKY_ROCK_IT_ZAINO_RPC_PORT}"

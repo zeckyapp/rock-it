@@ -6,8 +6,9 @@ Rock it runs two programs side by side:
 
 - **Zakura**, a Zcash full node (a faster fork of the Zcash Foundation's
   Zebra). It keeps the chain.
-- **Zaino** (by ZingoLabs), a light-wallet server. It answers the wallets'
-  questions by asking Zakura.
+- **Zaino** (first built by ZingoLabs, now at umbriel-sys/zaino), a
+  light-wallet server. It answers the wallets' questions by asking Zakura; it
+  keeps no index of its own.
 
 ```
 Lock it / Flip it --8137-->  Zaino  --RPC 8232-->  Zakura  --8233-->  Zcash network
@@ -22,8 +23,8 @@ The wallets keep their keys. Rock it holds no keys and no funds.
 | --- | --- |
 | `umbrel-app-store.yml`, `zecky-rock-it/` | The Umbrel app (a community app store) |
 | `status/` | The status and connection page the Umbrel app opens to |
-| `zaino/Dockerfile` | Builds Zaino 0.10.2 with the Rock it patches |
-| `zaino/patches/` | The Rock it changes to Zaino |
+| `zaino/Dockerfile` | Builds Zaino 0.12.0 with the Rock it patch, for arm64 and amd64 |
+| `zaino/patches/` | The Rock it change to Zaino |
 | `zaino/zainod.toml` | Zaino's settings in the image (Umbrel writes its own from `zecky-rock-it/zainod.toml.template`) |
 | `scripts/rockit-status.sh` | Sync status and the Pi's health, run on the Umbrel |
 | `docs/findings.md` | What was learned getting this to run on a Raspberry Pi 5 |
@@ -92,31 +93,27 @@ If the page says "Wallets paused", the node is fine but the wallet server
 does not help, the steps to go back to the previous Zaino build are in
 `docs/findings.md`.
 
-## The Zaino patches
+## Zaino
 
-Zaino is patched for one reason: wallets on the ECC SDK (which Lock it and
-Flip it use) ask for all Sapling and Orchard subtree roots when they start, and
-stock Zaino looks up one block per root (about 1,100 of them). On a Pi that
-takes minutes, the wallet gives up after about 30 seconds, and it never gets
-past "Starting".
+Until 0.3.26 Rock it ran Zaino 0.10.2 with two small patches, so wallets on
+the ECC SDK (Lock it, Flip it, Zodl) could start quickly on a Pi without an
+index: subtree roots straight from the node's list, and tree states by height
+from the node. Zaino 0.12.0 (December 2026, with NU8) asks the node for both
+directly, so those two are gone.
 
-- `0001-subtree-roots-without-block-lookups.patch`: answers straight from the
-  node's subtree list. The completing block's height is the subtree's end
-  height; the completing block hash is left empty. The ECC SDK stores only the
-  root and the height. **A wallet that needs that hash will not get it from
-  Rock it.**
-- `0002-treestate-by-height-from-node.patch`: a tree state asked for by height
-  goes straight to the node, skipping a check that downloads the whole block
-  when Zaino has no index of its own.
-
-Both are worth reporting upstream to ZingoLabs, so they can be fixed for
-everyone and dropped here.
+Rock it 0.3.27 carries one new patch (`zaino/patches/0001`): at start, Zaino
+0.12.0 fetches every side-chain tip the node lists in `getchaintips` and
+stops if one is not served. Zakura lists side tips its `getblock` does not
+serve ("block height not in best chain"), so Zaino refused to start on
+17 December 2026. The patch skips such a tip with a warning; a retained side
+branch only helps follow a reorg, and wallets do not use it. Upstream
+publishes an amd64 image only; the Zaino image workflow builds the exact
+release commit with the patch for the Pi as well.
 
 ## Licences
 
 Zaino is Apache-2.0 (Copyright ZingoLabs), see `LICENSES/Apache-2.0-Zaino.txt`.
-Zakura is MIT or Apache-2.0. The patches are changes to Zaino and are offered
-under Apache-2.0 too. Everything else in this repository (the Umbrel app, the
+Zakura is MIT or Apache-2.0. Everything else in this repository (the Umbrel app, the
 status page and the Rock it iPhone app) is MIT, see `LICENSE`. The status page
 also ships qrcode-generator by Kazuhiko Arase (MIT, `status/qr.js.LICENSE`)
 and the Inter and Newsreader fonts (SIL Open Font License, `status/fonts/`).

@@ -123,12 +123,13 @@ services:
 
   # Light-wallet server: Zecky Lock it and other wallets connect here.
   zaino:
-    # NU7: built from ZingoLabs' NU7 fix (zingolabs/zaino#1655) with the Rock it
-    # patches; 0.10.2 stops at the last block before NU7.
-    image: ghcr.io/zeckyapp/zaino-rockit:0.10.2-nu7-rockit1@sha256:25ebdfc899a29bd5374622c79ac9a5cb09fd8e7892cf86de056dc1741aba6ae8
+    # Zaino 0.12.0 with NU8 (umbriel-sys/zaino) and one Rock it patch, built for the Pi
+    # by the Zaino image workflow. No index of its own (zainod.toml.template).
+    image: ghcr.io/zeckyapp/zaino-rockit:0.12.0-rockit2@sha256:de2a145622790877cd9c9c791ae7b1843979657d86a7ae61af427a04b457e068
     restart: on-failure
-    # A ceiling like the node's; Zaino uses about 60 MB.
-    mem_limit: 1g
+    # A ceiling like the node's. Zaino 0.12.0 keeps the last ~1,000 blocks in
+    # memory.
+    mem_limit: 2g
     depends_on:
       prepare:
         condition: service_completed_successfully

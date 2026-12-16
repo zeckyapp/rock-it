@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: finance
 name: Zecky Rock it
-version: "0.3.26"
+version: "0.3.27"
 tagline: Your own Zcash node for Zecky Lock it and Zecky Flip it
 icon: https://raw.githubusercontent.com/zeckyapp/rock-it/main/status/icon.svg
 description: >-
@@ -30,9 +30,14 @@ description: >-
 
 
   Powered by Zakura (a Zcash node based on Zebra) and Zaino (a light-wallet
-  server by Zingo Labs), with two small Rock it patches for speed on a
-  Raspberry Pi.
+  server first built by Zingo Labs).
 releaseNotes: >-
+  0.3.27: wallets work again after NU8. The wallet server is now Zaino
+  0.12.0, which knows NU8, with one small Rock it fix so it starts reliably
+  next to Zakura. Install it and wallets that use your Rock sync again. No new sync: your node keeps its data, and your funds were never at
+  risk. Wallets need no change: same address, same ports.
+
+
   0.3.26: Zakura 1.10.1, and calm words for NU8 (about 17 December). If the
   wallet server pauses after NU8, the page now says so plainly: your node
   follows the new rules, your funds are safe, and wallets can use a public

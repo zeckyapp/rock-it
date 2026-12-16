@@ -265,3 +265,28 @@ addresses and the owner's own tailnet, and a confirmation before an existing
 pairing is replaced), cookie login on the node's RPC, filling in the block
 hash in patch 0001 and offering it to ZingoLabs, provenance and no `latest`
 for the Zaino image with its next build.
+
+## NU8 and Zaino 0.12.0 (17 December 2026)
+
+- NU8 activated at Mainnet block 3,685,000. Zakura 1.10.1 followed it; Zaino
+  0.10.2 (feat/nu7) refused the new consensus branch (42e13092), so the page
+  showed "Wallets paused for NU8" as planned. Funds were never at risk.
+- Zaino 0.12.0 (umbriel-sys/zaino, tag zainod-0.12.0, commit daf93adb) knows
+  NU8. With `validator.kind = "zcash_rpc"` and `indexes.set = "empty"` it
+  reads NU8 blocks from Zakura and needs no index (the `zebra` kind reads
+  Zebra's state format 30; Zakura 1.10.1 writes 35).
+- Patches: 0001 (subtree roots) and 0002 (tree state by height) from 0.10.2
+  are no longer needed; 0.12.0 asks the node for both directly.
+- New problem: at start Zaino 0.12.0 seeds side-chain tips from
+  `getchaintips` and stops if one is not served. Zakura listed three
+  valid-fork tips (3,684,453, 3,685,214, 3,685,241) whose `getblock` answers
+  -5 "block height not in best chain"; a Zakura restart did not clear them.
+  New patch 0001 skips such a tip with a warning. Image
+  zaino-rockit:0.12.0-rockit2.
+- Test on the Pi 5 (17 Dec): serving within seconds, every component
+  "Ready | Healthy", page "In sync" at 3,685,484 and "Wallets: Ready". Vizor
+  synced past NU8 over Tailscale.
+- Zingod 1.3.0 was tried first (16 Dec): its first index sync on a Pi is far
+  too slow (about 260,000 blocks in 2.5 hours, and the test indexes landed on
+  the SD card). Kept on branch zingod-release for later.
+
