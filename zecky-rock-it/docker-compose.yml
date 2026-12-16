@@ -5,7 +5,7 @@ version: "3.7"
 # release stops itself. A node update changes only these two lines; the
 # services below refer to them.
 x-zakura:
-  image: &zakura-image docker.io/zakuracore/zakura:1.10.0@sha256:984265446e90b9b8a12ad9f4834161314a0b29cfd185660a2ec55ad5abd29b31
+  image: &zakura-image docker.io/zakuracore/zakura:1.10.1@sha256:cab0773346655cb68415c65be0881330454a6d1881a99180c40d8a9e67345353
   stop-height: &zakura-stop-height "3728739"
 
 services:
@@ -19,7 +19,7 @@ services:
   # Status and connection page (the app's web UI and home-screen widget).
   status:
     # The digest pins the exact build (the Status image workflow reports it).
-    image: ghcr.io/zeckyapp/rockit-status:0.3.15@sha256:5b43d1368b505d277ea1a64658c944961996d1cd5fa0e7dd66dcd117e511e698
+    image: ghcr.io/zeckyapp/rockit-status:0.3.16@sha256:abea932969ca8292b01da2aca0b0e18eb7330d66efc8bbdc78f7a7c734930d5d
     # Starts as root only to give its data folder to user 1000 (Docker makes a
     # missing folder owned by root), then drops to 1000 before serving.
     user: "0:0"
@@ -73,7 +73,7 @@ services:
   # again). Same image as the status page, so nothing extra is downloaded; no
   # network.
   prepare:
-    image: ghcr.io/zeckyapp/rockit-status:0.3.15@sha256:5b43d1368b505d277ea1a64658c944961996d1cd5fa0e7dd66dcd117e511e698
+    image: ghcr.io/zeckyapp/rockit-status:0.3.16@sha256:abea932969ca8292b01da2aca0b0e18eb7330d66efc8bbdc78f7a7c734930d5d
     user: "0:0"
     restart: "no"
     network_mode: none
@@ -88,7 +88,7 @@ services:
 
   # The Zcash node (image and stop block: x-zakura at the top).
   # Zakura releases stop themselves at a set height, so this must be updated
-  # before each one expires (1.10.0: block 3,728,739).
+  # before each one expires (1.10.1: block 3,728,739).
   # Runs as root at first: its entrypoint gives the data folder to its own
   # user (10001) and then drops to that user.
   zakura:
