@@ -44,6 +44,15 @@ trust. A tester entered `100.x:9067` in Cake and it did not sync; with
 `rockit.<tailnet>.ts.net:9067` it did (9 December 2026). The page now says
 so next to the address.
 
+Alternative for owners who already run a Tailscale subnet router at home: a
+tester (10 December 2026) connected Cake away from home to the Umbrel's home
+address (`192.168.1.x` and the wallet port) through Tailscale subnet routing,
+and it syncs. Tailscale encrypts the way there; only the last step on the home
+network is the plain wallet port. A network elsewhere that uses the same
+address range (for example a hotel or office on 192.168.1.x) can conflict with
+the route. The private address has no such clash, so it stays the advice. The
+page mentions this under Home Wi-Fi only.
+
 ## What the owner sees
 
 On the Rock it page, under the addresses:
