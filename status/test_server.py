@@ -294,6 +294,7 @@ class NodeStateTest(unittest.TestCase):
         server._stop.update(at=0.0, value=None)
         server._cache.update(at=0.0, value=None)
         server._paused["since"] = None
+        server._down["since"] = None
 
     def fresh(self):
         server._cache.update(at=0.0, value=None)
@@ -302,6 +303,54 @@ class NodeStateTest(unittest.TestCase):
     def synced(self, height):
         server.node = lambda: {"reachable": True, "height": height, "estimatedHeight": height,
                                "progress": 1.0, "peers": 20, "pools": None}
+
+    def test_latest_upgrade_is_only_what_the_node_reports_as_active(self):
+        ups = {
+            "77190ad9": {"name": "NU7", "activationheight": 3_543_405, "status": "active"},
+            "42e13092": {"name": "NU8", "activationheight": 3_685_000, "status": "pending"},
+        }
+        self.assertEqual(server.latest_upgrade(ups, 3_684_999), {"name": "NU7", "height": 3_543_405})
+        ups["42e13092"]["status"] = "active"
+        self.assertEqual(server.latest_upgrade(ups, 3_685_010), {"name": "NU8", "height": 3_685_000})
+        self.assertIsNone(server.latest_upgrade(None, 3_685_010))
+        self.assertIsNone(server.latest_upgrade({"x": {"name": "NU8"}}, 3_685_010))
+
+    def nu8_node(self, height):
+        server.node = lambda: {"reachable": True, "height": height, "estimatedHeight": height,
+                               "progress": 1.0, "peers": 20, "pools": None,
+                               "upgrade": {"name": "NU8", "height": 3_685_000}}
+        server.rpc = lambda m, p=None, timeout=4: {"end_of_service": {"block_height": 3_728_739, "estimated_time": 0}}
+
+    def test_wallet_server_stuck_after_nu8_names_the_upgrade(self):
+        self.nu8_node(3_685_100)
+        server.port_open = lambda addr, timeout=2: True
+        server.zaino_height = lambda: 3_685_000
+        server._paused["since"] = time.time() - server.PAUSED_AFTER - 1
+        s = self.fresh()
+        self.assertEqual((s["phase"], s["walletServer"]["pausedFor"]), ("paused", "NU8"))
+        self.assertEqual(server.widget()["progressLabel"], "The wallet server is waiting for its NU8 update")
+
+    def test_wallet_server_down_after_nu8_waits_then_names_the_upgrade(self):
+        self.nu8_node(3_685_100)
+        server.port_open = lambda addr, timeout=2: False
+        self.assertEqual(self.fresh()["phase"], "opening")
+        server._down["since"] = time.time() - server.UPGRADE_DOWN_AFTER - 1
+        s = self.fresh()
+        self.assertEqual((s["phase"], s["walletServer"]["pausedFor"]), ("paused", "NU8"))
+
+    def test_an_old_upgrade_keeps_the_usual_texts(self):
+        server.node = lambda: {"reachable": True, "height": 3_685_100, "estimatedHeight": 3_685_100,
+                               "progress": 1.0, "peers": 20, "pools": None,
+                               "upgrade": {"name": "NU7", "height": 3_543_405}}
+        server.rpc = lambda m, p=None, timeout=4: {"end_of_service": {"block_height": 3_728_739, "estimated_time": 0}}
+        server.port_open = lambda addr, timeout=2: False
+        server._down["since"] = time.time() - 10_000
+        self.assertEqual(self.fresh()["phase"], "opening")
+        server.port_open = lambda addr, timeout=2: True
+        server.zaino_height = lambda: 3_685_000
+        server._paused["since"] = time.time() - server.PAUSED_AFTER - 1
+        s = self.fresh()
+        self.assertEqual((s["phase"], s["walletServer"]["pausedFor"]), ("paused", None))
 
     def test_stop_height_comes_from_the_node(self):
         server.rpc = lambda m, p=None, timeout=4: {"end_of_service": {"block_height": 3_700_000, "estimated_time": 1_800_000_000}}

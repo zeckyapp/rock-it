@@ -118,6 +118,10 @@ STARTED = time.time()
 ZAINO_RPC = os.environ.get("ZAINO_RPC", "")
 PAUSED_LAG = 3  # blocks behind the node
 PAUSED_AFTER = 120  # seconds behind before the page says so
+# A network upgrade counts as recent for this many blocks (about 30 days at
+# 25 s). If the wallet server stops in that time, the page names the upgrade.
+UPGRADE_RECENT_BLOCKS = 30 * 86400 // 25
+UPGRADE_DOWN_AFTER = 600  # seconds the wallet server is down before saying so
 UPDATE_WARN_DAYS = 14
 STOP_NOTICE_BLOCKS = 48 * 3600 // BLOCK_SECONDS  # 48 hours: 6,912 blocks
 
@@ -189,7 +193,28 @@ def node():
         "progress": min(progress, 1.0),
         "peers": peers,
         "pools": pools(info.get("valuePools")),
+        "upgrade": latest_upgrade(info.get("upgrades"), height),
     }
+
+
+def latest_upgrade(upgrades, height):
+    """{'name', 'height'} of the newest network upgrade the node reports as
+    active at `height`, from getblockchaininfo's upgrades. Never guessed: an
+    upgrade the node does not report is not shown."""
+    if not isinstance(upgrades, dict):
+        return None
+    best = None
+    for u in upgrades.values():
+        try:
+            at = int(u["activationheight"])
+            name = str(u["name"])[:24]
+        except (KeyError, TypeError, ValueError):
+            continue
+        if u.get("status") != "active" or at > height:
+            continue
+        if best is None or at > best["height"]:
+            best = {"name": name, "height": at}
+    return best
 
 
 # The shielded pools. Transparent is public, and the lockbox holds the
@@ -333,6 +358,28 @@ def zaino_height():
         return None
 
 
+_down = {"since": None}
+
+
+def recent_upgrade(n):
+    """The node's newest upgrade if it activated in the last ~30 days."""
+    u = n.get("upgrade")
+    if not u or not n.get("height"):
+        return None
+    return u if 0 <= n["height"] - u["height"] <= UPGRADE_RECENT_BLOCKS else None
+
+
+def wallets_down_after_upgrade(n, wallets_open, now):
+    """True once the wallet server has been closed for UPGRADE_DOWN_AFTER
+    seconds while the node is in sync past a recent upgrade."""
+    if wallets_open or recent_upgrade(n) is None:
+        _down["since"] = None
+        return False
+    if _down["since"] is None:
+        _down["since"] = now
+    return now - _down["since"] >= UPGRADE_DOWN_AFTER
+
+
 def wallets_paused(node_height, wallet_height, now):
     """True once Zaino has been more than PAUSED_LAG blocks behind the node
     for PAUSED_AFTER seconds."""
@@ -369,10 +416,17 @@ def status():
         elif n["progress"] < 0.999:
             phase = "syncing"
         elif not wallets:
-            phase = "opening"
+            phase = "paused" if wallets_down_after_upgrade(n, False, now) else "opening"
         else:
+            wallets_down_after_upgrade(n, True, now)
             wallet_height = zaino_height()
             phase = "paused" if wallets_paused(n["height"], wallet_height, now) else "ready"
+        upgrade = recent_upgrade(n) if n["reachable"] else None
+        paused_for = (
+            upgrade["name"]
+            if phase == "paused" and upgrade and (wallet_height is None or wallet_height < n["height"])
+            else None
+        )
         if phase == "update" and update is None and last_seen is not None and last_seen.value:
             update = {
                 "stopHeight": last_seen.value["stop"],
@@ -386,7 +440,12 @@ def status():
             "phase": phase,
             "node": n,
             "update": update,
-            "walletServer": {"open": wallets, "port": WALLET_PORT, "height": wallet_height},
+            "walletServer": {
+                "open": wallets,
+                "port": WALLET_PORT,
+                "height": wallet_height,
+                "pausedFor": paused_for,
+            },
             "disk": disk(),
             "privacy": privacy(),
             "version": APP_VERSION,
@@ -551,6 +610,10 @@ def widget():
         text, label, progress = "Almost ready", "Opening the wallet port", 1
     elif s["phase"] == "update":
         text, label, progress = "Paused", "Waiting for the Zakura update", 1
+    elif s["phase"] == "paused" and s["walletServer"].get("pausedFor"):
+        text = "Wallets paused"
+        label = f"The wallet server is waiting for its {s['walletServer']['pausedFor']} update"
+        progress = 1
     elif s["phase"] == "paused":
         text, label, progress = "Wallets paused", "The wallet server stopped following the node", 1
     else:
