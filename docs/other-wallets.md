@@ -34,8 +34,12 @@ Tailscale ends TLS with a publicly trusted certificate and passes gRPC on to
 Zaino unchanged.
 
 Cake Wallet, tested 9 December 2026 on Rock it 0.3.24: Manage nodes, +,
-address `rockit.<tailnet>.ts.net`, port 9067. It syncs. Its signal bars stay
-low with this node; go by "Synced".
+address `rockit.<tailnet>.ts.net`, port 9067, **Use SSL on**. It syncs. Its
+signal bars stay low with this node; go by "Synced". Two traps, seen with a
+tester on 10 December 2026: Cake refuses an address with `https://` in front
+("Please enter a IPv4 address"), so type the name alone; and with Use SSL off
+it saves the node but cannot connect (`AnyhowException(code: 'Unknown e…`),
+because port 9067 only speaks HTTPS.
 
 Umbrel's own Tailscale app does not work for this: its 100.x address is a
 different Tailscale device from the Rock's own, the Rock's wallet port is not

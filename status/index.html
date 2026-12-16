@@ -475,7 +475,7 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
         '<dl class="apps">'+
           '<dt>Zecky Lock it, Vizor</dt><dd>Add a server, paste this address</dd>'+
           '<dt>Zodl</dt><dd>More, Advanced Settings, Choose a server, Custom: <code>'+name+':'+esc(String(w.address).split(':').pop())+'</code></dd>'+
-          '<dt>Cake</dt><dd>Manage nodes, +, address <code>'+name+'</code>, port <code>'+esc(String(w.address).split(':').pop())+'</code>. Ignore its signal bars, go by Synced.</dd>'+
+          '<dt>Cake</dt><dd>Manage nodes, +, address <code>'+name+'</code> (without https://), port <code>'+esc(String(w.address).split(':').pop())+'</code>, and switch on <em>Use SSL</em>. Ignore its signal bars, go by Synced.</dd>'+
         '</dl>'+
         '<p class="calm"><strong>Keep Tailscale on</strong> on your phone, also at home.</p>'+
         '<div class="pair"><div class="qr" role="img" aria-label="Wallet server address as a QR code">'+qrSvg(w.address)+'</div>'+
