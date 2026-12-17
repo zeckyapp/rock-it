@@ -6,11 +6,14 @@
 # own. The build fetches one exact commit and checks it.
 
 # NU8: Zaino 0.12.0 knows NU8 (Mainnet block 3,685,000). Until 0.10.2 Rock it
-# carried two patches for subtree roots and tree states without an index;
-# 0.12.0 asks the node for both directly, so they are gone. One new patch
-# (patches/0001): at start, Zaino 0.12.0 fetches every side-chain tip Zakura
+# carried two patches for subtree roots and tree states without an index.
+# patches/0001: at start, Zaino 0.12.0 fetches every side-chain tip Zakura
 # lists in getchaintips, and stops if one is not served; Zakura lists side
 # tips its getblock does not serve. The patch skips such a tip.
+# patches/0002: GetSubtreeRoots fetched each root's completing block in full
+# from the node (over a thousand for Sapling) and timed out after 120 s on a
+# Pi; the patch sends the height and leaves the hash empty, as Rock it did
+# with Zaino 0.10.2. Wallets on the ECC SDK do not use the hash.
 # The tag is for reference only; the commit decides what is built.
 ARG ZAINO_TAG=zainod-0.12.0
 ARG ZAINO_COMMIT=daf93adb955dee6ad62e40df4d5da5a32a72d161

@@ -1,0 +1,42 @@
+diff --git a/packages/zainod/src/serve/grpc/lightwallet/reads.rs b/packages/zainod/src/serve/grpc/lightwallet/reads.rs
+index cfa45aa5..b0b6ee8e 100644
+--- a/packages/zainod/src/serve/grpc/lightwallet/reads.rs
++++ b/packages/zainod/src/serve/grpc/lightwallet/reads.rs
+@@ -904,26 +904,19 @@ impl<S: ServiceSource> Lightwallet<S> {
+         Ok(spawn_timed_stream(
+             self.bounds(4),
+             tonic::Status::deadline_exceeded("Error: get_subtree_roots gRPC request timed out"),
++            // Zecky Rock it patch: without an index, looking up each completing
++            // block meant one full block from the node per root (over a thousand
++            // for Sapling), and the stream timed out on a Raspberry Pi. The
++            // completing block's height is sent as before; its hash is left
++            // empty. Wallets on the ECC SDK do not use it.
+             |sender| async move {
+                 for subtree in subtrees {
+-                    let height = subtree.end_height;
+-                    let reply = match chain.block_hash(height).await {
+-                        Ok(Some(hash)) => {
+-                            let mut display = <[u8; 32]>::from(hash);
+-                            display.reverse();
+-                            Ok(SubtreeRoot {
+-                                root_hash: <[u8; 32]>::from(subtree.root).to_vec(),
+-                                completing_block_hash: display.to_vec(),
+-                                completing_block_height: u64::from(u32::from(height)),
+-                            })
+-                        }
+-                        Ok(None) => Err(tonic::Status::internal(format!(
+-                            "Error: no block at {height}, where a subtree completed."
+-                        ))),
+-                        Err(error) => Err(status::of_chain(error)),
+-                    };
+-                    let failed = reply.is_err();
+-                    if sender.send(reply).await.is_err() || failed {
++                    let reply: Result<SubtreeRoot, tonic::Status> = Ok(SubtreeRoot {
++                        root_hash: <[u8; 32]>::from(subtree.root).to_vec(),
++                        completing_block_hash: Vec::new(),
++                        completing_block_height: u64::from(u32::from(subtree.end_height)),
++                    });
++                    if sender.send(reply).await.is_err() {
+                         return;
+                     }
+                 }

@@ -1,4 +1,4 @@
-# Builds Zaino (upstream plus the Rock it patch) for the Raspberry Pi (arm64) and for PCs (amd64)
+# Builds Zaino (upstream plus the Rock it patches) for the Raspberry Pi (arm64) and for PCs (amd64)
 # and publishes it as ghcr.io/zeckyapp/zaino-rockit.
 #
 # Each platform builds natively on its own GitHub machine; the publish step
@@ -20,7 +20,7 @@ permissions:
 env:
   IMAGE: ghcr.io/zeckyapp/zaino-rockit
   # Raise with every Zaino update.
-  VERSION: 0.12.0-rockit2
+  VERSION: 0.12.0-rockit3
 
 jobs:
   build:
