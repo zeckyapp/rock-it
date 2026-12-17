@@ -289,4 +289,10 @@ for the Zaino image with its next build.
 - Zingod 1.3.0 was tried first (16 Dec): its first index sync on a Pi is far
   too slow (about 260,000 blocks in 2.5 hours, and the test indexes landed on
   the SD card). Kept on branch zingod-release for later.
-
+- Lock it iOS then said "wallet server is not answering" while Vizor synced.
+  GetSubtreeRoots in 0.12.0 fetches each root's completing block in full
+  without an index: Sapling timed out after 2 min 6 s with 61 of 1,129 roots.
+  Patch 0002 (image 0.12.0-rockit3) sends the height and an empty hash:
+  Sapling 1,129 roots in 1.0 s, Orchard 770 in 1.0 s, Ironwood 25 in 1.0 s.
+  With 0.12.0-rockit3 in place on the Pi, Lock it iOS synced past NU8 over
+  Tailscale (17 Dec 2026).

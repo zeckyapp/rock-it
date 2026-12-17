@@ -24,7 +24,7 @@ The wallets keep their keys. Rock it holds no keys and no funds.
 | `umbrel-app-store.yml`, `zecky-rock-it/` | The Umbrel app (a community app store) |
 | `status/` | The status and connection page the Umbrel app opens to |
 | `zaino/Dockerfile` | Builds Zaino 0.12.0 with the Rock it patch, for arm64 and amd64 |
-| `zaino/patches/` | The Rock it change to Zaino |
+| `zaino/patches/` | The Rock it changes to Zaino |
 | `zaino/zainod.toml` | Zaino's settings in the image (Umbrel writes its own from `zecky-rock-it/zainod.toml.template`) |
 | `scripts/rockit-status.sh` | Sync status and the Pi's health, run on the Umbrel |
 | `docs/findings.md` | What was learned getting this to run on a Raspberry Pi 5 |
@@ -101,14 +101,22 @@ index: subtree roots straight from the node's list, and tree states by height
 from the node. Zaino 0.12.0 (December 2026, with NU8) asks the node for both
 directly, so those two are gone.
 
-Rock it 0.3.27 carries one new patch (`zaino/patches/0001`): at start, Zaino
+Rock it carries two patches. `zaino/patches/0001` (0.3.27): at start, Zaino
 0.12.0 fetches every side-chain tip the node lists in `getchaintips` and
 stops if one is not served. Zakura lists side tips its `getblock` does not
 serve ("block height not in best chain"), so Zaino refused to start on
 17 December 2026. The patch skips such a tip with a warning; a retained side
 branch only helps follow a reorg, and wallets do not use it. Upstream
 publishes an amd64 image only; the Zaino image workflow builds the exact
-release commit with the patch for the Pi as well.
+release commit with the patches for the Pi as well.
+
+`zaino/patches/0002` (0.3.28): without an index, `GetSubtreeRoots` fetched
+each root's completing block in full from the node. On the Pi the Sapling
+stream timed out after 120 s with 61 of 1,129 roots, so wallets on the ECC
+SDK (Lock it, Flip it, Zodl) could not start a sync. The patch sends each
+root with its completing height and an empty hash, as Rock it did with Zaino
+0.10.2: Sapling (1,129), Orchard (770) and Ironwood (25) now take about a
+second each.
 
 ## Licences
 
