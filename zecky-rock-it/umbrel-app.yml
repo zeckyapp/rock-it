@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: finance
 name: Zecky Rock it
-version: "0.3.28"
+version: "0.3.29"
 tagline: Your own Zcash node for Zecky Lock it and Zecky Flip it
 icon: https://raw.githubusercontent.com/zeckyapp/rock-it/main/status/icon.svg
 description: >-
@@ -19,10 +19,11 @@ description: >-
 
   The app opens to a status page that shows how far the sync is, the address
   to enter in Zecky, and a code to pair the Rock it iPhone app. The node only
-  connects out, so nobody can find it from the internet. The wallet port
-  (8137) is only open on your home network. With Tailscale on, one encrypted
-  address works for every wallet, at home and away. Use Rock it on your own
-  home network, or through Tailscale anywhere else.
+  connects out: no one can connect in to it from the internet, though the
+  Zcash nodes it connects to see your internet address, as with any node. The
+  wallet port (8137) is meant for your own home network and is not encrypted
+  there. With Tailscale on, one encrypted address works for every wallet, at
+  home and away; it is the safer choice whenever you can use it.
 
 
   Rock it keeps the full chain, so it can serve every wallet. For a small,
@@ -32,152 +33,29 @@ description: >-
   Powered by Zakura (a Zcash node based on Zebra) and Zaino (a light-wallet
   server first built by Zingo Labs).
 releaseNotes: >-
-  0.3.28: Zecky Lock it and other wallets on the same library sync from your
-  Rock it again after
-  NU8. The wallet server answered one of their first questions too slowly on
-  a Raspberry Pi; it now answers in about a second.
+  0.3.29: a safety round. Every part of Rock it now has a memory ceiling and
+  runs with the fewest rights it needs, the wallet server can use at most two
+  of the Pi's cores, and the page only runs its own code. Clearer words about
+  what the home address and the private address protect. Tested on a
+  Raspberry Pi 5.
+
+
+  0.3.28: Zecky Lock it syncs from your Rock it again after NU8. The wallet
+  server answered one of its first questions too slowly on a Raspberry Pi; it
+  now answers in about a second.
 
 
   0.3.27: wallets work again after NU8. The wallet server is now Zaino
-  0.12.0, which knows NU8, with one small Rock it fix so it starts reliably
-  next to Zakura. Install it and wallets that use your Rock sync again. No new sync: your node keeps its data, and your funds were never at
-  risk. Wallets need no change: same address, same ports.
+  0.12.0, which knows NU8, with a small Rock it fix so it starts reliably next
+  to Zakura. No new sync: your node keeps its data, and your funds were never
+  at risk. Wallets need no change: same address, same ports.
 
 
-  0.3.26: Zakura 1.10.1, and calm words for NU8 (about 17 December). If the
-  wallet server pauses after NU8, the page now says so plainly: your node
-  follows the new rules, your funds are safe, and wallets can use a public
-  server that is ready for NU8 until the wallet server's update arrives. Also
-  clearer steps for Cake Wallet.
+  0.3.26: Zakura 1.10.1, and calm words for NU8. If the wallet server pauses
+  after a network upgrade, the page says so plainly.
 
 
-  0.3.25: Zakura 1.10.0, ready for NU8 (about 17 December). Install it before
-  15 December, 08:00 Amsterdam time, when the current node stops. The first
-  start moves your node's data to a new format: a few minutes, no resync, and
-  one way. Don't restart Rock it or your Umbrel until the page shows In sync.
-  The node now runs until about 29 December.
-
-
-  0.3.24: Zakura 1.9.1. Your node keeps running until about 15 December;
-  install this update before 10 December. Your node's data carries over, with
-  no resync and no format change. The next node update, for NU8, follows.
-
-
-  0.3.23: a clear notice before your node's planned stop. Two days before,
-  the page says your node takes a short break until its update arrives, and
-  that wallets can use a public server through Tor in the meantime. At the
-  stop it says Paused, waiting for the Zakura update, instead of looking
-  stuck. Install the next Rock it update as soon as it shows here.
-
-
-  0.3.22: Update before 5 Dec. Your node's data carries over; the move to the
-  new format is one way. A further node update for NU 7.1 follows in December.
-  The move needs about 11 GB of free space on your Umbrel for a while.
-
-
-  0.3.21: a safety net. The page now warns two weeks before your node needs
-  its next update, and says clearly when an update is needed or when the
-  wallet server has stopped following the node. Rock it uses at most 3 GB of
-  memory, so other apps on your Umbrel keep room. Pairing the Rock it app is
-  harder to block, and the page no longer has access to your Tailscale
-  identity.
-
-
-  0.3.20: a new look. Your node's page shows a turning planet (Earth, Mars
-  or the Moon) with the transactions of each new block coming in, the latest
-  blocks and how many were shielded, the shielded share of all ZEC, and when
-  your node needs its next update. Setting up wallets and the Rock it app is
-  now under Settings.
-
-
-  0.3.19: Zakura 1.8.9: stricter limits on misbehaving peers, fixes where the
-  node could stop by mistake, and less CPU use. Your node upgrades its data in
-  place, so there is no new sync.
-
-
-  0.3.18: Rock it now keeps about 24 peers instead of up to 150, so other
-  Zcash nodes in your home, like Go Max in Zecky Lock it, can connect too.
-  Your node stays in sync the same way.
-
-
-  0.3.17: Zakura 1.8.5, with security and stability fixes from the NU7 weeks.
-  Your node keeps its data, so there is no new sync.
-
-
-  0.3.16: a calmer Rock it page, in the same style as Zecky Lock it. Getting
-  started is now four simple steps that tick off as you go, and the details
-  are folded away until you want them.
-
-
-  0.3.15: the wallet server (Zaino) now knows NU7, so Zecky Lock it, Pocket
-  and other wallets keep syncing through Rock it after the upgrade. The
-  previous version stops serving new blocks to wallets at NU7. Your node keeps
-  its data, and your ZEC was never at risk.
-
-
-  0.3.14: Zakura 1.7.0, ready for the NU7 network upgrade (around 5 November).
-  Update before 29 October: older versions stop around 1 November. Your node
-  keeps its data, so there is no new sync.
-
-
-  0.3.13: a smoother first start on a new Umbrel: the Tailscale folder is
-  ready from the first second.
-
-
-  0.3.12: a clear note on the Connect card: use the home address only on your
-  own Wi-Fi, and the encrypted Tailscale address anywhere else.
-
-
-  0.3.11: the widget tiles fit: Shielded shows its share of all ZEC, and
-  Wallets says Ready.
-
-
-  0.3.10: one Connect card. With Tailscale on, one address works for every
-  wallet and the Rock it app, at home and away, and a QR code gives your
-  wallets the server address. Without Tailscale, your home Wi-Fi address and
-  pairing work as before.
-
-
-  0.3.9: optional: use other wallets like Zodl and Vizor with your Rock,
-  encrypted through Tailscale. Off by default; turn it on on the Rock it page.
-
-
-  0.3.8: Rock it limits how many connections it takes at once, so no device
-  on your network can tie it up.
-
-
-  0.3.7: two home-screen widgets: your Zcash node's sync, and four tiles on
-  shielded ZEC, peers, wallets and mode.
-
-
-  0.3.6: the home-screen widget shows the sync again, and the page is now
-  out of reach of other apps entirely. The base images are pinned to their
-  exact builds.
-
-
-  0.3.5: other apps on your Umbrel can no longer reach Rock it. The node and
-  Zaino run on Rock it's own network, and the status page only answers
-  Umbrel itself, behind its login.
-
-
-  0.3.4: the iPhone app's encrypted connection now requires TLS 1.3.
-
-
-  0.3.3: the status page image is pinned to its exact build.
-
-
-  0.3.2: the page says clearly which address is for the Rock it iPhone app
-  and which is for Lock it and Pocket.
-
-
-  0.3.1: fixes "The encrypted connection is not ready" after updating; Rock it
-  now sets up its own data folder.
-
-
-  0.3.0: the Rock it iPhone app now talks to your Rock over an encrypted connection
-  (HTTPS on port 8139) with your Rock's own certificate. The QR code carries
-  its fingerprint, so the app trusts your Rock and nothing else. Update the
-  iPhone app to 0.3.0 and pair it again.
+  Earlier versions: see the repository's history.
 
 developer: Zecky
 website: https://zecky.app

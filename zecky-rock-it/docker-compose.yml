@@ -19,11 +19,18 @@ services:
   # Status and connection page (the app's web UI and home-screen widget).
   status:
     # The digest pins the exact build (the Status image workflow reports it).
-    image: ghcr.io/zeckyapp/rockit-status:0.3.16@sha256:abea932969ca8292b01da2aca0b0e18eb7330d66efc8bbdc78f7a7c734930d5d
+    image: ghcr.io/zeckyapp/rockit-status:0.3.19@sha256:ddcb960b3ebde5e966c4604286d37defeac9b5012c0646bdb1d6322dd45a2820
     # Starts as root only to give its data folder to user 1000 (Docker makes a
     # missing folder owned by root), then drops to 1000 before serving.
     user: "0:0"
     restart: on-failure
+    # Ceilings, so the page can never take room from other apps. It starts as
+    # root only to hand over its folders (chown), then drops to user 1000.
+    mem_limit: 256m
+    pids_limit: 128
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
     environment:
       ZAKURA_RPC: "http://${APP_ZECKY_ROCK_IT_ZAKURA_IP}:8232"
       ZAINO_ADDR: "${APP_ZECKY_ROCK_IT_ZAINO_IP}:${APP_ZECKY_ROCK_IT_WALLET_PORT}"
@@ -73,10 +80,14 @@ services:
   # again). Same image as the status page, so nothing extra is downloaded; no
   # network.
   prepare:
-    image: ghcr.io/zeckyapp/rockit-status:0.3.16@sha256:abea932969ca8292b01da2aca0b0e18eb7330d66efc8bbdc78f7a7c734930d5d
+    image: ghcr.io/zeckyapp/rockit-status:0.3.19@sha256:ddcb960b3ebde5e966c4604286d37defeac9b5012c0646bdb1d6322dd45a2820
     user: "0:0"
     restart: "no"
     network_mode: none
+    # Only what chown needs.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: ["no-new-privileges:true"]
     entrypoint: ["/bin/sh", "-c"]
     command:
       - 'own() { [ "$$(stat -c %u:%g "$$1")" = "$$2" ] || chown -R "$$2" "$$1"; }; own /zakura 10001:10001 && own /zaino 1000:1000 && own /tailscale 1000:1000 && own /tailscale-socket 1000:1000'
@@ -106,6 +117,7 @@ services:
     # node) out of memory. Zakura uses about 350 MB when in sync; the rest is
     # room for the first sync.
     mem_limit: 2g
+    pids_limit: 1024
     environment:
       # RPC for Zaino and the status page. It has no password, so it is only
       # on Rock it's own network: other Umbrel apps cannot reach it.
@@ -125,11 +137,16 @@ services:
   zaino:
     # Zaino 0.12.0 with NU8 (umbriel-sys/zaino) and two Rock it patches, built for the Pi
     # by the Zaino image workflow. No index of its own (zainod.toml.template).
-    image: ghcr.io/zeckyapp/zaino-rockit:0.12.0-rockit3@sha256:71cb1061bb323c99d6ab78e5a155cd88c2cf8ef64fb1f7023e182bb57a5a95f3
+    image: ghcr.io/zeckyapp/zaino-rockit:0.12.0-rockit4@sha256:9710442b8284171076897a36afef43ebbf6c9be0d6476d3a3877d67866773006
     restart: on-failure
-    # A ceiling like the node's. Zaino 0.12.0 keeps the last ~1,000 blocks in
-    # memory.
+    # Ceilings like the node's. Zaino 0.12.0 keeps the last ~1,000 blocks in
+    # memory; two of the Pi's four cores at most, so many wallet connections
+    # cannot starve the node or other apps.
     mem_limit: 2g
+    cpus: 2
+    pids_limit: 512
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       prepare:
         condition: service_completed_successfully
@@ -155,6 +172,11 @@ services:
     image: docker.io/tailscale/tailscale:v1.104.1@sha256:87c55d6be56ad85b3d8bceca5f87f73de288c609131460dd1be1874c250cc41d
     user: "1000:1000"
     restart: on-failure
+    # Userspace networking needs no capabilities.
+    mem_limit: 256m
+    pids_limit: 128
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     depends_on:
       prepare:
         condition: service_completed_successfully

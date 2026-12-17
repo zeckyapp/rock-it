@@ -223,6 +223,9 @@ these measurements) and zingolabs/zaino#1673 (tree state by height).
 
 ## Going back to the previous Zaino (21 November 2026)
 
+> Outdated since NU8 (17 December 2026): a Zaino from before NU8 cannot follow
+> the chain any more. Kept for the record only.
+
 If a new Zaino build misbehaves (the page says "Wallets paused", or wallets
 stop seeing new blocks while the node is in sync), go back to the last build
 that worked:

@@ -23,7 +23,7 @@ The wallets keep their keys. Rock it holds no keys and no funds.
 | --- | --- |
 | `umbrel-app-store.yml`, `zecky-rock-it/` | The Umbrel app (a community app store) |
 | `status/` | The status and connection page the Umbrel app opens to |
-| `zaino/Dockerfile` | Builds Zaino 0.12.0 with the Rock it patch, for arm64 and amd64 |
+| `zaino/Dockerfile` | Builds Zaino 0.12.0 with the Rock it patches, for arm64 and amd64 |
 | `zaino/patches/` | The Rock it changes to Zaino |
 | `zaino/zainod.toml` | Zaino's settings in the image (Umbrel writes its own from `zecky-rock-it/zainod.toml.template`) |
 | `scripts/rockit-status.sh` | Sync status and the Pi's health, run on the Umbrel |
@@ -53,9 +53,11 @@ Store, the three dots, Community App Stores, add
 The app runs Zakura, Zaino and a small status page (`status/`). The page shows
 the sync, the address to enter in Zecky and a QR code to pair the Rock it
 iPhone app, and adds a sync widget to the Umbrel home screen. Wallets connect
-on port 8137; the node's RPC stays inside Docker. The node's peer port (8233)
-is not published, so it only connects out and nobody can find it from the
-internet.
+on port 8137 (plain gRPC, meant for your own home network; the private address
+on 9067 is encrypted); the node's RPC stays inside Docker. The node's peer
+port (8233) is not published, so nobody can connect in to it from the
+internet; the nodes it connects to see your internet address, as with any
+node.
 
 Pairing: the page (behind the Umbrel login) shows a code that works once, for
 ten minutes. One sender gets five wrong tries in ten minutes, each answered
@@ -72,13 +74,15 @@ hashes in the app's data folder, and the page can remove any iPhone. Tests:
 backups. It needs about 300 GB, and a first sync takes days on a Pi.
 
 Images: `ghcr.io/zeckyapp/zaino-rockit` and `ghcr.io/zeckyapp/rockit-status`,
-built for arm64 and amd64 by the workflows in `.github/workflows/`. The status
-image is only built after its tests pass, with build provenance attached.
+built for arm64 and amd64 by the workflows in `.github/workflows/`, both with
+build provenance attached. The status image is only built after its tests
+pass. Every container has a memory ceiling and drops the rights it does not
+need (`docker-compose.yml`).
 
 ## If the node stops
 
-Zakura releases stop themselves at a set block (Zakura 1.8.9: block 3,643,309,
-around 5 December 2026), so every node runs a recent version. Rock it reads
+Zakura releases stop themselves at a set block (Zakura 1.10.1: block
+3,728,739, around 29 December 2026), so every node runs a recent version. Rock it reads
 that block from the node, the page counts down to it, and it warns two weeks
 ahead. A new Rock it version with the next Zakura normally comes before then.
 
@@ -90,8 +94,8 @@ what, so only do this for the days you need it.
 
 If the page says "Wallets paused", the node is fine but the wallet server
 (Zaino) stopped following it. Restart Zecky Rock it in Umbrel first. If that
-does not help, the steps to go back to the previous Zaino build are in
-`docs/findings.md`.
+does not help, look for a Rock it update. (Going back to an older Zaino does not
+work after a network upgrade it does not know.)
 
 ## Zaino
 
