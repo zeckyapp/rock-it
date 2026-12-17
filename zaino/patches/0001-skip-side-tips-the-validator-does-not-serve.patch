@@ -1,0 +1,29 @@
+diff --git a/packages/zaino-chain-head-service/src/service.rs b/packages/zaino-chain-head-service/src/service.rs
+index 13002763..e694fc57 100644
+--- a/packages/zaino-chain-head-service/src/service.rs
++++ b/packages/zaino-chain-head-service/src/service.rs
+@@ -703,12 +703,18 @@ impl<S: ChainHeadBlockSource> ChainHeadService<S> {
+             {
+                 continue;
+             }
+-            let block = self.block_at_hash(tip.hash).await?.ok_or_else(|| {
+-                ChainHeadAdvanceError::InconsistentSource(format!(
+-                    "validator lists the tip {} but does not serve it",
+-                    tip.hash
+-                ))
+-            })?;
++            // Zakura lists side-chain tips in getchaintips that its getblock
++            // does not serve ("block height not in best chain"). A retained
++            // branch only helps follow a reorg; skip the tip instead of
++            // failing the chain head. (Zecky Rock it patch.)
++            let Some(block) = self.block_at_hash(tip.hash).await? else {
++                warn!(
++                    tip = %tip.hash,
++                    height = u32::from(tip.height),
++                    "validator lists a side-chain tip it does not serve; skipping it"
++                );
++                continue;
++            };
+             // onto the side branch, then back: it stays as a retained branch
+             self.handle_reorg(&mut graph, &block).await?;
+             self.handle_reorg(&mut graph, &best).await?;

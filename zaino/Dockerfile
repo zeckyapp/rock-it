@@ -1,4 +1,4 @@
-# Zaino for Zecky Rock it: the upstream release, unchanged.
+# Zaino for Zecky Rock it: the upstream release with one small Rock it patch.
 #
 # Builds for the platform it runs on (arm64 on a Raspberry Pi, amd64 on a PC).
 # Upstream: https://github.com/umbriel-sys/zaino (Apache-2.0, ZingoLabs and
@@ -7,7 +7,10 @@
 
 # NU8: Zaino 0.12.0 knows NU8 (Mainnet block 3,685,000). Until 0.10.2 Rock it
 # carried two patches for subtree roots and tree states without an index;
-# 0.12.0 asks the node for both directly, so they are gone.
+# 0.12.0 asks the node for both directly, so they are gone. One new patch
+# (patches/0001): at start, Zaino 0.12.0 fetches every side-chain tip Zakura
+# lists in getchaintips, and stops if one is not served; Zakura lists side
+# tips its getblock does not serve. The patch skips such a tip.
 # The tag is for reference only; the commit decides what is built.
 ARG ZAINO_TAG=zainod-0.12.0
 ARG ZAINO_COMMIT=daf93adb955dee6ad62e40df4d5da5a32a72d161
@@ -30,6 +33,8 @@ RUN git init -q . \
  && git fetch -q --depth 1 origin "${ZAINO_COMMIT}" \
  && git checkout -q FETCH_HEAD \
  && test "$(git rev-parse HEAD)" = "${ZAINO_COMMIT}"
+COPY patches/ /patches/
+RUN git apply /patches/*.patch
 RUN cargo install --locked --path packages/zainod --bin zainod --root /out
 
 FROM docker.io/library/debian:bookworm-slim@sha256:7c7b2c966bc9ee8cedfeef67e0e279108992c77681fa595db4a9d65c06ccc587
