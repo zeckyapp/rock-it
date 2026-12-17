@@ -412,6 +412,25 @@ class NodeStateTest(unittest.TestCase):
             httpd.shutdown()
             httpd.server_close()
 
+    def test_wallet_server_falls_back_to_zainos_block_count(self):
+        saved = (server.WALLET_STATUS, server.zaino_height)
+        try:
+            server.WALLET_STATUS = ""
+            server.zaino_height = lambda: 3_687_252
+            self.assertEqual(REAL_WALLET_SERVER(), {"height": 3_687_252, "state": "serving"})
+            server.zaino_height = lambda: None
+            self.assertIsNone(REAL_WALLET_SERVER())
+        finally:
+            server.WALLET_STATUS, server.zaino_height = saved
+
+    def test_zaino_behind_the_node_pauses_without_catching_up(self):
+        self.nu8_node(3_685_100)
+        server.wallet_server = lambda: {"height": 3_685_000, "state": "serving"}
+        server._paused["since"] = time.time() - server.PAUSED_AFTER - 1
+        s = self.fresh()
+        self.assertEqual((s["phase"], s["walletServer"]["catchingUp"]), ("paused", None))
+        self.assertEqual(s["walletServer"]["pausedFor"], "NU8")
+
     def test_stop_height_comes_from_the_node(self):
         server.rpc = lambda m, p=None, timeout=4: {"end_of_service": {"block_height": 3_700_000, "estimated_time": 1_800_000_000}}
         server.ZAKURA_STOP_HEIGHT = 3_643_309
@@ -914,3 +933,18 @@ class HttpTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PageSecurityTest(unittest.TestCase):
+    def test_page_csp_allows_exactly_the_inline_script(self):
+        import base64, hashlib, re
+        with open(os.path.join(server.HERE, "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+        self.assertEqual(len(scripts), 1)
+        want = "'sha256-" + base64.b64encode(hashlib.sha256(scripts[0].encode()).digest()).decode() + "'"
+        self.assertIn(want, server.PAGE_CSP)
+        self.assertIn("default-src 'none'", server.PAGE_CSP)
+        self.assertIn("frame-ancestors 'none'", server.PAGE_CSP)
+        self.assertNotIn("unsafe-eval", server.PAGE_CSP)
+

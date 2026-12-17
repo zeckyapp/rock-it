@@ -1,7 +1,7 @@
 """Rock it status page and pairing.
 
 A small web server for the Umbrel app: it shows how far the Zcash node
-(Zakura) is, whether the wallet server (Zingod) accepts wallets, and how to
+(Zakura) is, whether the wallet server (Zaino) accepts wallets, and how to
 connect Zecky Lock it and other wallets. Python standard library only.
 
 It only reads from the node: one fixed set of RPC calls, a TCP check on the
@@ -42,9 +42,9 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ZAKURA_RPC = os.environ.get("ZAKURA_RPC", "http://zakura:8232")
-# The wallet server (Zingod) on Rock it's own network. ZAINO_ADDR is the
-# name it had before Rock it 0.3.27.
-WALLET_ADDR = os.environ.get("WALLET_ADDR") or os.environ.get("ZAINO_ADDR", "zingod:8137")
+# The wallet server on Rock it's own network: Zaino (ZAINO_ADDR, what the
+# Umbrel app sets) or, for a later move, WALLET_ADDR.
+WALLET_ADDR = os.environ.get("WALLET_ADDR") or os.environ.get("ZAINO_ADDR", "zaino:8137")
 WALLET_PORT = int(os.environ.get("WALLET_PORT", "8137"))
 DATA_DIR = os.environ.get("DATA_DIR", "/chain")
 PAIR_DIR = os.environ.get("PAIR_DIR", "/data")
@@ -115,9 +115,11 @@ BLOCK_SECONDS = 25  # Mainnet block spacing since NU7 (ZIP 259)
 BLOCKS_SHOWN = 16
 NETWORK_CACHE_SECONDS = 10
 STARTED = time.time()
-# Zingod's own status (/status on its wallet port, on Rock it's network only):
-# the block it serves wallets at, to see whether it keeps up with the node.
-# Unset: not checked.
+# How far the wallet server is, to see whether it keeps up with the node, on
+# Rock it's own network only. ZAINO_RPC: Zaino's JSON-RPC (getblockcount), what
+# the Umbrel app uses. WALLET_STATUS: Zingod's /status, kept for a later move.
+# Neither set: not checked.
+ZAINO_RPC = os.environ.get("ZAINO_RPC", "")
 WALLET_STATUS = os.environ.get("WALLET_STATUS", "")
 PAUSED_LAG = 3  # blocks behind the node
 PAUSED_AFTER = 120  # seconds behind before the page says so
@@ -347,11 +349,27 @@ last_seen = None  # set in main()
 _paused = {"since": None}
 
 
-def wallet_server():
-    """What Zingod says about itself on /status: the block it serves wallets at
-    and its state ("syncing" while it catches up), or None when unknown."""
-    if not WALLET_STATUS:
+def zaino_height():
+    """Zaino's own latest block from its JSON-RPC, or None when unknown."""
+    if not ZAINO_RPC:
         return None
+    body = json.dumps({"jsonrpc": "2.0", "id": "rockit", "method": "getblockcount", "params": []}).encode()
+    req = urllib.request.Request(ZAINO_RPC, data=body, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            data = json.loads(resp.read(1 << 16))
+        return int(data["result"])
+    except Exception:  # noqa: BLE001 - not answering is "unknown", not "paused"
+        return None
+
+
+def wallet_server():
+    """How far the wallet server is: {"height", "state"}, or None when unknown.
+    Zingod reports its state ("syncing" while it catches up); Zaino only its
+    latest block."""
+    if not WALLET_STATUS:
+        height = zaino_height()
+        return None if height is None else {"height": height, "state": "serving"}
     try:
         with urllib.request.urlopen(WALLET_STATUS, timeout=3) as resp:
             data = json.loads(resp.read(1 << 16))
@@ -1092,6 +1110,40 @@ TLS = None  # (cert, key, fingerprint), set in main()
 # --- HTTP -----------------------------------------------------------------
 
 
+def page_csp(html_path):
+    """The page's Content-Security-Policy: its own files only, and its one
+    inline script by hash, so nothing injected into the page can run."""
+    hashes = []
+    try:
+        with open(html_path, encoding="utf-8") as f:
+            html = f.read()
+        start = 0
+        while True:
+            i = html.find("<script>", start)
+            if i < 0:
+                break
+            j = html.find("</script>", i)
+            body = html[i + len("<script>"):j]
+            hashes.append("'sha256-" + base64.b64encode(hashlib.sha256(body.encode()).digest()).decode() + "'")
+            start = j
+    except OSError:
+        pass
+    return "; ".join([
+        "default-src 'none'",
+        "script-src 'self' " + " ".join(hashes),
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ])
+
+
+PAGE_CSP = page_csp(os.path.join(HERE, "index.html"))
+
+
 class Handler(BaseHTTPRequestHandler):
     """The page and its API, behind the Umbrel login (plain HTTP on 8080).
 
@@ -1112,6 +1164,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
+        if ctype.startswith("text/html"):
+            self.send_header("Content-Security-Policy", PAGE_CSP)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
