@@ -19,7 +19,7 @@ permissions:
 env:
   IMAGE: ghcr.io/zeckyapp/rockit-status
   # Raise with every change to the status page.
-  VERSION: 0.3.18
+  VERSION: 0.3.19
 
 jobs:
   # No image without passing tests.
@@ -34,6 +34,15 @@ jobs:
         env:
           WRONG_DELAY: "0"
         run: python3 -m unittest -v test_server
+      - name: Page scripts parse
+        working-directory: status
+        # A syntax error in the page's script leaves the page stuck on its
+        # first text (17 Dec 2026); refuse to build such a page.
+        run: |
+          python3 -c "import re; open('/tmp/page.js','w').write(re.findall(r'<script>(.*?)</script>', open('index.html').read(), re.S)[0])"
+          node --check /tmp/page.js
+          node --check qr.js
+          node --check planet.js
 
   build:
     needs: test
