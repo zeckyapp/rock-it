@@ -5,7 +5,7 @@ version: "3.7"
 # release stops itself. A node update changes only these two lines; the
 # services below refer to them.
 x-zakura:
-  image: &zakura-image docker.io/zakuracore/zakura:1.10.1@sha256:cab0773346655cb68415c65be0881330454a6d1881a99180c40d8a9e67345353
+  image: &zakura-image docker.io/zakuracore/zakura:1.10.2@sha256:e5e128082b2eaadd486fdd76651e3ed18f2b4cafa9a4a5efa7c938eab698215f
   stop-height: &zakura-stop-height "3728739"
 
 services:
@@ -19,7 +19,7 @@ services:
   # Status and connection page (the app's web UI and home-screen widget).
   status:
     # The digest pins the exact build (the Status image workflow reports it).
-    image: ghcr.io/zeckyapp/rockit-status:0.3.19@sha256:ddcb960b3ebde5e966c4604286d37defeac9b5012c0646bdb1d6322dd45a2820
+    image: ghcr.io/zeckyapp/rockit-status:0.3.20@sha256:2abd5baaf01db88db961a2d6eab021624b00142458daffc970b70003ccd5816f
     # Starts as root only to give its data folder to user 1000 (Docker makes a
     # missing folder owned by root), then drops to 1000 before serving.
     user: "0:0"
@@ -36,6 +36,9 @@ services:
       ZAINO_ADDR: "${APP_ZECKY_ROCK_IT_ZAINO_IP}:${APP_ZECKY_ROCK_IT_WALLET_PORT}"
       # Zaino's own JSON-RPC, only on Rock it's network: the page compares
       # Zaino's latest block with the node's ("Wallets paused").
+      # The wallet server's name and version, shown on the page (change with
+      # the Zaino image below).
+      WALLET_SERVER_NAME: "Zaino 0.12.0"
       ZAINO_RPC: "http://${APP_ZECKY_ROCK_IT_ZAINO_IP}:${APP_ZECKY_ROCK_IT_ZAINO_RPC_PORT}"
       WALLET_PORT: "${APP_ZECKY_ROCK_IT_WALLET_PORT}"
       APP_VERSION: "${APP_VERSION}"
@@ -80,7 +83,7 @@ services:
   # again). Same image as the status page, so nothing extra is downloaded; no
   # network.
   prepare:
-    image: ghcr.io/zeckyapp/rockit-status:0.3.19@sha256:ddcb960b3ebde5e966c4604286d37defeac9b5012c0646bdb1d6322dd45a2820
+    image: ghcr.io/zeckyapp/rockit-status:0.3.20@sha256:2abd5baaf01db88db961a2d6eab021624b00142458daffc970b70003ccd5816f
     user: "0:0"
     restart: "no"
     network_mode: none
@@ -99,7 +102,7 @@ services:
 
   # The Zcash node (image and stop block: x-zakura at the top).
   # Zakura releases stop themselves at a set height, so this must be updated
-  # before each one expires (1.10.1: block 3,728,739).
+  # before each one expires (1.10.2: block 3,728,739).
   # Runs as root at first: its entrypoint gives the data folder to its own
   # user (10001) and then drops to that user.
   zakura:

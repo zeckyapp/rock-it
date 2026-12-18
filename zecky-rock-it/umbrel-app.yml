@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: finance
 name: Zecky Rock it
-version: "0.3.29"
+version: "0.3.30"
 tagline: Your own Zcash node for Zecky Lock it and Zecky Flip it
 icon: https://raw.githubusercontent.com/zeckyapp/rock-it/main/status/icon.svg
 description: >-
@@ -33,6 +33,15 @@ description: >-
   Powered by Zakura (a Zcash node based on Zebra) and Zaino (a light-wallet
   server first built by Zingo Labs).
 releaseNotes: >-
+  0.3.30: Zakura 1.10.2 and a calmer settings page. Settings now start with
+  connecting a wallet, show your node and its versions in one place, list
+  every way in to your Rock under Privacy and access, and keep the rarely
+  needed things folded under Advanced. Zakura 1.10.2 adds support for an
+  emergency freeze of the shielded pools, a draft safety rule that only takes
+  effect if a freeze height is ever announced and set; none is set, and Rock
+  it sets none. Same stop block (around 29 December), no new sync.
+
+
   0.3.29: a safety round. Every part of Rock it now has a memory ceiling and
   runs with the fewest rights it needs, the wallet server can use at most two
   of the Pi's cores, and the page only runs its own code. Clearer words about
