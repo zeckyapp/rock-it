@@ -431,6 +431,18 @@ class NodeStateTest(unittest.TestCase):
         self.assertEqual((s["phase"], s["walletServer"]["catchingUp"]), ("paused", None))
         self.assertEqual(s["walletServer"]["pausedFor"], "NU8")
 
+    def test_status_names_the_wallet_server(self):
+        self.synced(3_687_000)
+        server.rpc = lambda m, p=None, timeout=4: {}
+        saved = server.WALLET_SERVER_NAME
+        try:
+            server.WALLET_SERVER_NAME = "Zaino 0.12.0"
+            self.assertEqual(self.fresh()["walletServer"]["software"], "Zaino 0.12.0")
+            server.WALLET_SERVER_NAME = ""
+            self.assertIsNone(self.fresh()["walletServer"]["software"])
+        finally:
+            server.WALLET_SERVER_NAME = saved
+
     def test_stop_height_comes_from_the_node(self):
         server.rpc = lambda m, p=None, timeout=4: {"end_of_service": {"block_height": 3_700_000, "estimated_time": 1_800_000_000}}
         server.ZAKURA_STOP_HEIGHT = 3_643_309

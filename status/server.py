@@ -46,6 +46,8 @@ ZAKURA_RPC = os.environ.get("ZAKURA_RPC", "http://zakura:8232")
 # Umbrel app sets) or, for a later move, WALLET_ADDR.
 WALLET_ADDR = os.environ.get("WALLET_ADDR") or os.environ.get("ZAINO_ADDR", "zaino:8137")
 WALLET_PORT = int(os.environ.get("WALLET_PORT", "8137"))
+# The wallet server's name and version, for the page (set in the compose file).
+WALLET_SERVER_NAME = os.environ.get("WALLET_SERVER_NAME", "")
 DATA_DIR = os.environ.get("DATA_DIR", "/chain")
 PAIR_DIR = os.environ.get("PAIR_DIR", "/data")
 LISTEN_PORT = int(os.environ.get("PORT", "8080"))
@@ -486,6 +488,7 @@ def status():
                 "height": wallet_height,
                 "pausedFor": paused_for,
                 "catchingUp": catch_up,
+                "software": WALLET_SERVER_NAME or None,
             },
             "disk": disk(),
             "privacy": privacy(),

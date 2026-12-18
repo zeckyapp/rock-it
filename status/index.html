@@ -118,6 +118,7 @@ b.ok{color:var(--ok)!important}b.warn{color:var(--warn)!important}
 .info:first-child{border-top:0;padding-top:0}
 .info b{color:var(--fg);font-weight:500;text-align:right}
 dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}dl.apps dd{margin:0 0 6px;color:var(--muted)}
+details.more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}details.more summary{cursor:pointer;font-size:13px;color:var(--muted);list-style:none}details.more summary::before{content:'\25B8  ';}details.more[open] summary::before{content:'\25BE  ';}details.more[open] summary{margin-bottom:10px}#g-advanced details.more{margin-top:0;border-top:0;padding-top:0}
 .dotw{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:8px;vertical-align:1px}
 </style>
 </head>
@@ -177,11 +178,20 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div style="display:flex;align-items:center"><h2 id="settings-title">Settings</h2><button type="button" class="pill" id="close" style="margin-left:auto">Done</button></div>
 
-    <div class="group" id="g-connect"><h3>Private address</h3>
-      <div class="box" id="ow-body"><p class="small">Loading…</p></div>
+    <div class="group" id="g-connect"><h3>Connect a wallet</h3>
+      <div class="box">
+        <p class="calm"><strong>Private address</strong> · encrypted, at home and away</p>
+        <div id="ow-body"><p class="small">Loading…</p></div>
+        <details class="more">
+          <summary>At home without Tailscale</summary>
+          <p class="calm">For Zecky Lock it and Flip it on your own Wi-Fi only. Not encrypted on your home network, and not reachable from the internet.</p>
+          <div class="addr"><code id="address">–</code><button type="button" class="pill" id="copy">Copy</button></div>
+          <p class="calm" id="hostnote" hidden><strong>Use the number, not the name.</strong> Wallets need your Umbrel's IP address, such as 192.168.1.20. Open this page through that address, or find it in your router or in Umbrel's settings.</p>
+        </details>
+      </div>
     </div>
 
-    <div class="group" id="g-pair"><h3>Pair the Rock it app</h3>
+    <div class="group" id="g-pair"><h3>Rock it iPhone app</h3>
       <div class="box">
         <div class="pair">
           <div class="qr" id="qr" role="img" aria-label="Pairing code as a QR code"></div>
@@ -194,34 +204,46 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
         <div class="actions"><button type="button" class="pill" id="newcode">New code</button></div>
         <p class="small">The code works once, for ten minutes. The QR code carries your Rock's fingerprint, so the app trusts nothing else.</p>
         <p class="calm" id="notls" hidden><span class="dotw"></span>The encrypted connection is not ready. Restart Zecky Rock it on your Umbrel; the app cannot pair until it is.</p>
-      </div>
-    </div>
-
-    <div class="group"><h3 id="phones-title">Your iPhones</h3>
-      <div class="box">
+        <p class="calm" style="margin-top:14px"><strong id="phones-title">Your iPhones</strong></p>
         <ul class="list" id="devices"></ul>
         <p class="small" style="margin-top:10px">Each iPhone has its own key. Remove one and it can no longer read your Rock.</p>
       </div>
     </div>
 
-    <div class="group"><h3>Home Wi-Fi only</h3>
+    <div class="group"><h3>Your node</h3>
       <div class="box">
-        <p class="calm">Wallets on your home Wi-Fi can also use this address, without Tailscale:</p>
-        <div class="addr"><code id="address">–</code><button type="button" class="pill" id="copy">Copy</button></div>
-        <p class="calm">In Zecky Lock it: Settings, Network, Add a server, paste it and tap <em>Check, save and use</em>.</p>
-        <p class="calm"><strong>Only on your own Wi-Fi,</strong> never a guest or public network. It is not encrypted on your home network, and not reachable from the internet. Away from home, use the private address.</p>
-        <p class="small"><strong>Already run a Tailscale subnet router at home?</strong> Then this home address also works away from home, through Tailscale. A network elsewhere that uses the same address range (such as 192.168.1.x) can get in the way; the private address avoids that.</p>
-        <p class="calm" id="hostnote" hidden><strong>Use the number, not the name.</strong> Wallets need your Umbrel's IP address, such as 192.168.1.20. Open this page through that address, or find it in your router or in Umbrel's settings.</p>
+        <div class="info"><span>State</span><b id="i-state">–</b></div>
+        <div class="info"><span>Block</span><b id="i-height">–</b></div>
+        <div class="info"><span>Node</span><b id="i-node">–</b></div>
+        <div class="info"><span>Wallet server</span><b id="i-wallet">–</b></div>
+        <div class="info"><span>Runs until</span><b id="i-stop">–</b></div>
+        <div class="info"><span>Disk</span><b id="i-disk">–</b></div>
+        <div class="info"><span>Peers</span><b id="i-peers">–</b></div>
+        <div class="info"><span>Rock it</span><b id="i-version">–</b></div>
       </div>
     </div>
 
-    <div class="group"><h3>Node</h3>
+    <div class="group"><h3>Privacy and access</h3>
       <div class="box">
-        <div class="info"><span>Software</span><b id="i-node">–</b></div>
-        <div class="info"><span>Peers</span><b>Up to 24, so another Zcash node at home, like Go Max, can connect too</b></div>
-        <div class="info"><span>Mode</span><b id="i-mode">–</b></div>
-        <div class="info"><span>Runs until</span><b id="i-stop">–</b></div>
-        <div class="info"><span>Rock it</span><b id="i-version">–</b></div>
+        <div class="info"><span>Home network</span><b>Wallet port <span class="hostport">8137</span> open on your Wi-Fi, not encrypted</b></div>
+        <div class="info"><span>Private address</span><b id="p-private">–</b></div>
+        <div class="info"><span>Other nodes</span><b id="i-mode">–</b></div>
+        <div class="info"><span>Onion</span><b>None for wallets</b></div>
+        <p class="small" style="margin-top:10px">Rock it holds no keys and no Zcash. Your wallets ask your own node instead of someone else's server.</p>
+      </div>
+    </div>
+
+    <div class="group" id="g-advanced"><h3>Advanced</h3>
+      <div class="box">
+        <details class="more">
+          <summary>Show advanced</summary>
+          <p class="calm"><strong>Restart, logs, uninstall:</strong> in Umbrel, right-click the Zecky Rock it icon. Uninstalling deletes your node's chain; a new install syncs again for days.</p>
+          <p class="calm"><strong>No reset or re-index here.</strong> The wallet server keeps no index of its own, and the node rebuilds its chain only through a new install.</p>
+          <p class="calm"><strong>Peers:</strong> up to 24, so another Zcash node at home, like Go Max, can connect too.</p>
+          <p class="calm"><strong>Umbrel's own Tailscale app?</strong> Its 100.x address won't work for Zodl, Vizor or Cake. They need the private address above.</p>
+          <p class="calm"><strong>Tailscale subnet router at home?</strong> Then the home address also works away from home, through Tailscale. A network elsewhere that uses the same address range (such as 192.168.1.x) can get in the way; the private address avoids that.</p>
+          <div id="ow-adv"></div>
+        </details>
       </div>
     </div>
   </div>
@@ -275,6 +297,7 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
   document.addEventListener('keydown',function(e){if(e.key==='Escape')$('sheet').classList.remove('on');});
 
   // --- Status ---------------------------------------------------------------
+  var GUIDE='https://github.com/zeckyapp/rock-it/blob/main/docs/connect-your-wallet.md';
   var tsName='',owState='',synced=false,devices=0,since=0;
   function pairHost(){return tsName||host;}
   function showAddress(){
@@ -331,6 +354,13 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
     $('i-mode').textContent=s.privacy?(inbound?'Open to other nodes':'Private, connects out only'):'–';
     $('version').textContent=s.version?'Rock it '+s.version:'';
     $('i-version').textContent=s.version||'–';
+    var state={starting:'Starting',syncing:'Syncing, '+pct.toFixed(1)+'%',opening:'In sync, wallet server opening',update:'Paused, waiting for the Zakura update',paused:'In sync, wallets paused',ready:'In sync'}[s.phase]||'–';
+    $('i-state').textContent=state;
+    $('i-height').textContent=n.reachable&&n.height?fmt(n.height):'–';
+    $('i-disk').textContent=$('disk').textContent;
+    $('i-peers').textContent=$('peers').textContent;
+    $('i-wallet').textContent=s.walletServer.software||'–';
+    each('.hostport',function(el){el.textContent=String(port);});
     supply(n.reachable&&n.pools);
     nextStep();
   }
@@ -455,7 +485,7 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
     var h='';
     var cancel='<div class="actions"><button type="button" class="pill" data-ow="off">Cancel</button></div>';
     if(w.state==='unavailable'){
-      h='<p class="calm">Tailscale is not available right now. If this stays, restart Zecky Rock it on your Umbrel. Meanwhile wallets can use your home Wi-Fi, below.</p>';
+      h='<p class="calm">Tailscale is not available right now. If this stays, restart Zecky Rock it on your Umbrel. Meanwhile Zecky Lock it and Flip it can use the home address, under <em>At home without Tailscale</em>.</p>';
     }else if(w.state==='off'){
       h='<p>One encrypted address for all your wallets and the Rock it app, at home and away. It uses your own free Tailscale network; only devices in your Tailscale network can reach it, so do not share your tailnet with people you do not trust.</p>'+
         '<p class="calm"><strong>Before you start:</strong> install Tailscale on your phone, and switch on HTTPS Certificates in the Tailscale admin console, on the DNS page.</p>'+
@@ -470,35 +500,31 @@ dl.apps{margin:8px 0;font-size:13px}dl.apps dt{color:var(--fg);font-weight:500}d
     }else if(w.state==='nohttps'){
       h='<p><span class="dotw"></span>Almost there. Switch on <strong>HTTPS Certificates</strong> in your Tailscale admin console, on the DNS page.</p><p class="small">This updates by itself.</p>'+cancel;
     }else if(w.state==='on'){
-      var name=esc(w.name),wallet=esc(w.address);
+      var wallet=esc(w.address);
       h='<div class="addr"><code id="ow-address">'+wallet+'</code><button type="button" class="pill" data-ow="copy">Copy</button></div>'+
-        '<p class="calm"><strong>Already use Umbrel\'s Tailscale app?</strong> Its 100.x address won\'t work for Zodl, Vizor or Cake. They need this private address.</p>'+
-        '<dl class="apps">'+
-          '<dt>Zecky Lock it, Vizor</dt><dd>Add a server, paste this address</dd>'+
-          '<dt>Zodl</dt><dd>More, Advanced Settings, Choose a server, Custom: <code>'+name+':'+esc(String(w.address).split(':').pop())+'</code></dd>'+
-          '<dt>Cake</dt><dd>Manage nodes, +, address <code>'+name+'</code> (without https://), port <code>'+esc(String(w.address).split(':').pop())+'</code>, and switch on <em>Use SSL</em>. Ignore its signal bars, go by Synced.</dd>'+
-        '</dl>'+
-        '<p class="calm"><strong>Keep Tailscale on</strong> on your phone, also at home.</p>'+
+        '<p class="calm">Works with Zecky Lock it and Flip it, Zodl, Vizor and Cake. Keep Tailscale on on your phone, also at home. <a href="'+GUIDE+'" target="_blank" rel="noopener noreferrer">Step-by-step guide</a></p>'+
         '<div class="pair"><div class="qr" role="img" aria-label="Wallet server address as a QR code">'+qrSvg(w.address)+'</div>'+
-        '<p class="small">For wallets that can scan a server address. Nothing secret in it.</p></div>'+
-        '<p class="calm">Turning it off logs your Rock out of Tailscale, and every wallet using this address stops. If you turn it on again, first remove the old <em>rockit</em> in your Tailscale admin console, or the new one is named <em>rockit-1</em>.</p>'+
-        '<div class="actions"><button type="button" class="pill" data-ow="off">Turn off</button></div>';
+        '<p class="small">For wallets that can scan a server address. Nothing secret in it.</p></div>';
     }
     $('ow-body').innerHTML=h;
+    $('p-private').textContent={on:'On · only devices in your Tailscale network',off:'Off',login:'Turning on…',approve:'Turning on…',nohttps:'Turning on…',unavailable:'Not available'}[w.state]||'–';
+    $('ow-adv').innerHTML=w.state==='on'?'<p class="calm"><strong>Turn off the private address.</strong> This logs your Rock out of Tailscale, and every wallet using the private address stops. If you turn it on again, first remove the old <em>rockit</em> in your Tailscale admin console, or the new one is named <em>rockit-1</em>.</p><div class="actions"><button type="button" class="pill" data-ow="off">Turn off</button></div>':'';
     showAddress();nextStep();
     if(tsName!==wasName&&pairState)renderPair(pairState);
     clearTimeout(owTimer);
     owTimer=setTimeout(loadOw,(w.state==='on'||w.state==='off'||w.state==='unavailable')?30000:4000);
   }
   function loadOw(){getJson('api/wallets').then(renderOw).catch(function(){});}
-  $('ow-body').addEventListener('click',function(e){
+  function owClick(e){
     var t=e.target&&e.target.getAttribute('data-ow');if(!t)return;
     if(t==='copy'){copyFrom($('ow-address'),e.target);return;}
     if(t==='on'&&!confirm('Turn on the private address? Your Rock\'s Tailscale name becomes public in certificate logs. Your home address does not.'))return;
     if(t==='off'&&!confirm('Turn off the private address? Wallets and the Rock it app using it stop working.'))return;
     e.target.disabled=true;
     post('api/wallets/'+t).then(renderOw).catch(function(){e.target.disabled=false;});
-  });
+  }
+  $('ow-body').addEventListener('click',owClick);
+  $('ow-adv').addEventListener('click',owClick);
 
   showAddress();tick();loadNetwork();loadPair();loadOw();
 })();
