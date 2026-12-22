@@ -216,6 +216,7 @@ class NetworkTest(unittest.TestCase):
 
     def test_software_names_only(self):
         self.assertEqual(server.software("/Zakura:1.8.9/"), "Zakura 1.8")
+        self.assertEqual(server.software("/Zakura:1.10.2/", parts=3), "Zakura 1.10.2")
         self.assertEqual(server.software("/MagicBean:6.2.0/"), "zcashd 6.2")
         self.assertEqual(server.software("/Zebra:2.5.0(rc1)/"), "Zebra 2.5")
         self.assertEqual(server.software(None), "Unknown")
@@ -249,7 +250,7 @@ class NetworkTest(unittest.TestCase):
         server.ZAKURA_STOP_HEIGHT = 3_643_309
         server.status = lambda: {"phase": "ready", "node": {"reachable": True, "height": 3_584_029}}
         v = server.network()
-        self.assertEqual(v["node"], "Zakura 1.8")
+        self.assertEqual(v["node"], "Zakura 1.8.9")
         self.assertEqual(v["peers"], [{"name": "Zakura 1.8", "count": 1}])
         self.assertNotIn("198.51.100", json.dumps(v))
         self.assertEqual([b["height"] for b in v["blocks"]], list(range(3_584_014, 3_584_030)))

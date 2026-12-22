@@ -589,13 +589,15 @@ def recent_blocks(tip):
 SOFTWARE_NAMES = {"MagicBean": "zcashd"}
 
 
-def software(subver):
-    """'/Zakura:1.8.9/' -> 'Zakura 1.8'. Only letters, digits and dots, short."""
+def software(subver, parts=2):
+    """'/Zakura:1.8.9/' -> 'Zakura 1.8' (peers, grouped by release line), or
+    'Zakura 1.8.9' with parts=3 (your own node). Only letters, digits and
+    dots, short."""
     first = str(subver or "").strip("/").split("/")[0]
     name, _, version = first.partition(":")
     name = "".join(c for c in name if c.isalnum())[:16]
     name = SOFTWARE_NAMES.get(name, name) or "Unknown"
-    version = ".".join(version.split("(")[0].split(".")[:2])
+    version = ".".join(version.split("(")[0].split(".")[:parts])
     version = "".join(c for c in version if c.isdigit() or c == ".")[:8]
     return f"{name} {version}".strip()
 
@@ -626,7 +628,7 @@ def network():
         if n.get("reachable"):
             try:
                 info = rpc("getinfo") or {}
-                value["node"] = software(info.get("subversion"))
+                value["node"] = software(info.get("subversion"), parts=3)
             except Exception:  # noqa: BLE001
                 pass
             try:
