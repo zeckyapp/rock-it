@@ -126,6 +126,10 @@ services:
       # on Rock it's own network: other Umbrel apps cannot reach it.
       ZAKURA_RPC__LISTEN_ADDR: "0.0.0.0:8232"
       ZAKURA_RPC__ENABLE_COOKIE_AUTH: "false"
+      # Without a password Zakura answers only the normal query and send
+      # methods; its admin methods (invalidateblock and the like) stay off.
+      # Set here on purpose, so a future Zakura default cannot turn them on.
+      ZAKURA_RPC__ALLOW_UNAUTHENTICATED_ADMIN: "false"
       # Ask for fewer peers (at most 24), so another Zcash node in the same
       # home, such as Go Max in Zecky Lock it, gets a share: other nodes
       # accept one connection per home internet address.
