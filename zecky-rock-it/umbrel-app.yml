@@ -5,16 +5,16 @@ storage:
 category: finance
 name: Zecky Rock it
 version: "0.3.30"
-tagline: Your own Zcash node for Zecky Lock it and Zecky Flip it
+tagline: Zcash node with a light-wallet server for your own wallets
 icon: https://raw.githubusercontent.com/zeckyapp/rock-it/main/status/icon.svg
 description: >-
+  Zcash node for your Umbrel, with a light-wallet server in front of it.
+  Point Zecky Lock it, Zecky Flip it or another Zcash wallet at it, and your
+  wallets ask your own node about the chain instead of someone else's server.
+
+
   Needs about 300 GB of free disk space. The first sync downloads and checks
   the whole Zcash chain, which takes several days on a Raspberry Pi 5.
-
-
-  Rock it runs a Zcash node on your Umbrel, with a light-wallet server in front
-  of it. Point Zecky Lock it and Zecky Flip it at it, and your wallets ask your
-  own node about the chain instead of someone else's server.
 
 
   The app opens to a status page that shows how far the sync is, the address
