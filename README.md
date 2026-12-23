@@ -81,8 +81,8 @@ need (`docker-compose.yml`).
 
 ## If the node stops
 
-Zakura releases stop themselves at a set block (Zakura 1.10.2: block
-3,728,739, around 29 December 2026), so every node runs a recent version. Rock it reads
+Zakura releases stop themselves at a set block (Zakura 1.11.0: block
+3,752,904, around 5 January 2027), so every node runs a recent version. Rock it reads
 that block from the node, the page counts down to it, and it warns two weeks
 ahead. A new Rock it version with the next Zakura normally comes before then.
 
