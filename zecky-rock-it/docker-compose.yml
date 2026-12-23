@@ -19,7 +19,7 @@ services:
   # Status and connection page (the app's web UI and home-screen widget).
   status:
     # The digest pins the exact build (the Status image workflow reports it).
-    image: ghcr.io/zeckyapp/rockit-status:0.3.20@sha256:2abd5baaf01db88db961a2d6eab021624b00142458daffc970b70003ccd5816f
+    image: ghcr.io/zeckyapp/rockit-status:0.6.0@sha256:a99abfdcc53fb5e171ea88a1780c7fbf653084c4df062356b030a74382e5bbe4
     # Starts as root only to give its data folder to user 1000 (Docker makes a
     # missing folder owned by root), then drops to 1000 before serving.
     user: "0:0"
@@ -83,7 +83,7 @@ services:
   # again). Same image as the status page, so nothing extra is downloaded; no
   # network.
   prepare:
-    image: ghcr.io/zeckyapp/rockit-status:0.3.20@sha256:2abd5baaf01db88db961a2d6eab021624b00142458daffc970b70003ccd5816f
+    image: ghcr.io/zeckyapp/rockit-status:0.6.0@sha256:a99abfdcc53fb5e171ea88a1780c7fbf653084c4df062356b030a74382e5bbe4
     user: "0:0"
     restart: "no"
     network_mode: none
