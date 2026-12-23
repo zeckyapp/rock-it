@@ -7,6 +7,7 @@ next Zakura before that block. Dates are when the Rock it release went out.
 
 | Rock it | Date | Zakura | Zaino | Zakura stops at block |
 |---|---|---|---|---|
+| 0.6.0 | (release date) | 1.10.2 | 0.12.0 + 2 Rock it patches (rockit4) | 3,728,739 (about 29 Dec) |
 | 0.3.30 | 2026-12-19 | 1.10.2 | 0.12.0 + 2 Rock it patches (rockit4) | 3,728,739 (about 29 Dec) |
 | 0.3.29 | 2026-12-17 | 1.10.1 | 0.12.0 + 2 Rock it patches (rockit4) | 3,728,739 |
 | 0.3.28 | 2026-12-17 | 1.10.1 | 0.12.0 + 2 Rock it patches (rockit3) | 3,728,739 |
